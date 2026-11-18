@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { AuditLogService } from '../api/apiServices';
 
 const AuditLogsPage = () => {
@@ -8,7 +9,6 @@ const AuditLogsPage = () => {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
 
-    // Форматуємо рядок з datetime-local у ISO LocalDateTime без 'Z' (YYYY-MM-DDTHH:mm:ss)
     const formatLocalDateTime = (dt) => (dt.length === 16 ? `${dt}:00` : dt);
 
     const fetchLogs = async (e) => {
@@ -62,11 +62,11 @@ const AuditLogsPage = () => {
                 <table>
                     <thead>
                     <tr>
-                        <th>ID</th>
+                        <th>Log ID</th>
                         <th>Час</th>
                         <th>Дія</th>
-                        <th>Користувач</th>
-                        <th>Деталі</th>
+                        <th>Документ</th>
+                        <th>Користувач (UUID)</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -76,12 +76,20 @@ const AuditLogsPage = () => {
                         </tr>
                     ) : (
                         logs.map((log) => (
-                            <tr key={log.id}>
-                                <td>{log.id}</td>
-                                <td>{log.createdAt || log.timestamp}</td>
+                            <tr key={log.logId}>
+                                <td>{log.logId}</td>
+                                <td>{log.createdAt}</td>
                                 <td><strong>{log.action}</strong></td>
-                                <td>{log.userId}</td>
-                                <td>{typeof log.details === 'object' ? JSON.stringify(log.details) : log.details}</td>
+                                <td>
+                                    {log.documentId ? (
+                                        <Link to={`/documents/${log.documentId}`}>
+                                            Документ #{log.documentId}
+                                        </Link>
+                                    ) : (
+                                        '—'
+                                    )}
+                                </td>
+                                <td><code>{log.userId || '—'}</code></td>
                             </tr>
                         ))
                     )}

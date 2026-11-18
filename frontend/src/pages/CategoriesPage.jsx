@@ -82,14 +82,16 @@ const CategoriesPage = () => {
                         <thead>
                         <tr>
                             <th>ID</th>
+                            <th>Parent ID</th>
                             <th>Назва</th>
                             <th>Шлях (ltree)</th>
                         </tr>
                         </thead>
                         <tbody>
                         {categories.map((cat) => (
-                            <tr key={cat.id}>
-                                <td>{cat.id}</td>
+                            <tr key={cat.categoryId}>
+                                <td>{cat.categoryId}</td>
+                                <td>{cat.parentCategoryId ?? '—'}</td>
                                 <td>{cat.name}</td>
                                 <td><code>{cat.path}</code></td>
                             </tr>
