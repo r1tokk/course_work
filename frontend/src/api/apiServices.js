@@ -42,3 +42,11 @@ export const CategoryService = {
     getChildren: (id) => apiClient.get(`/categories/${id}/children`),
     getSubTree: (lquery) => apiClient.get('/categories/tree', { params: { lquery } }),
 };
+
+export const BenchmarkService = {
+    getScenarios: () => apiClient.get('/benchmarks/scenarios'),
+    runScenario: (scenario, params = {}) =>
+        apiClient.get(`/benchmarks/run/${scenario}`, { params }),
+    runAll: (iterations = 5, includeExplain = true) =>
+        apiClient.get('/benchmarks/run-all', { params: { iterations, includeExplain } }),
+};

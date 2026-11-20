@@ -1,0 +1,3590 @@
+==> backend/.mvn/wrapper/maven-wrapper.properties <==
+wrapperVersion=3.3.4
+distributionType=only-script
+distributionUrl=https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.10.0/apache-maven-3.10.0-bin.zip
+
+==> backend/pom.xml <==
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.1.2</version>
+        <relativePath/> <!-- lookup parent from repository -->
+    </parent>
+    <groupId>com.r1tokk</groupId>
+    <artifactId>backend</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <name>backend</name>
+    <description>backend</description>
+    <url/>
+    <licenses>
+        <license/>
+    </licenses>
+    <developers>
+        <developer/>
+    </developers>
+    <scm>
+        <connection/>
+        <developerConnection/>
+        <tag/>
+        <url/>
+    </scm>
+    <properties>
+        <java.version>21</java.version>
+    </properties>
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-devtools</artifactId>
+            <scope>runtime</scope>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>default-compile</id>
+                        <phase>compile</phase>
+                        <goals>
+                            <goal>compile</goal>
+                        </goals>
+                        <configuration>
+                            <annotationProcessorPaths>
+                                <path>
+                                    <groupId>org.projectlombok</groupId>
+                                    <artifactId>lombok</artifactId>
+                                </path>
+                            </annotationProcessorPaths>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>default-testCompile</id>
+                        <phase>test-compile</phase>
+                        <goals>
+                            <goal>testCompile</goal>
+                        </goals>
+                        <configuration>
+                            <annotationProcessorPaths>
+                                <path>
+                                    <groupId>org.projectlombok</groupId>
+                                    <artifactId>lombok</artifactId>
+                                </path>
+                            </annotationProcessorPaths>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>
+
+==> backend/src/main/java/com/r1tokk/backend/BackendApplication.java <==
+package com.r1tokk.backend;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class BackendApplication {
+
+    public static void main(String[] args) {
+        SpringApplication.run(BackendApplication.class, args);
+    }
+
+}
+
+==> backend/src/main/java/com/r1tokk/backend/controllers/AttachmentController.java <==
+package com.r1tokk.backend.controllers;
+
+import com.r1tokk.backend.entities.AttachmentEntity;
+import com.r1tokk.backend.services.AttachmentService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/v1/attachments")
+@RequiredArgsConstructor
+public class AttachmentController {
+
+    private final AttachmentService attachmentService;
+
+    @GetMapping("/document/{documentId}")
+    public ResponseEntity<List<AttachmentEntity>> getForDocument(@PathVariable Integer documentId) {
+        return ResponseEntity.ok(attachmentService.getDocumentAttachments(documentId));
+    }
+
+    @GetMapping("/document/{documentId}/pdfs")
+    public ResponseEntity<List<AttachmentEntity>> getPdfsForDocument(@PathVariable Integer documentId) {
+        return ResponseEntity.ok(attachmentService.getPdfAttachments(documentId));
+    }
+}
+==> backend/src/main/java/com/r1tokk/backend/controllers/AuditLogController.java <==
+package com.r1tokk.backend.controllers;
+
+import com.r1tokk.backend.entities.AuditLogEntity;
+import com.r1tokk.backend.services.AuditLogService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/v1/audit-logs")
+@RequiredArgsConstructor
+public class AuditLogController {
+
+    private final AuditLogService auditLogService;
+
+    @GetMapping
+    public ResponseEntity<List<AuditLogEntity>> getLogs(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime start,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime end) {
+
+        // Example: /api/v1/audit-logs?start=2026-01-01T00:00:00&end=2026-12-31T23:59:59
+        return ResponseEntity.ok(auditLogService.getLogsInTimeframe(start, end));
+    }
+}
+==> backend/src/main/java/com/r1tokk/backend/controllers/BenchmarkController.java <==
+package com.r1tokk.backend.controllers;
+
+import com.r1tokk.backend.dto.BenchmarkResultDto;
+import com.r1tokk.backend.dto.BenchmarkScenario;
+import com.r1tokk.backend.dto.BenchmarkScenarioDto;
+import com.r1tokk.backend.services.BenchmarkService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/v1/benchmarks")
+@RequiredArgsConstructor
+public class BenchmarkController {
+
+    private final BenchmarkService benchmarkService;
+
+    @GetMapping("/scenarios")
+    public List<BenchmarkScenarioDto> listScenarios() {
+        return benchmarkService.getAvailableScenarios();
+    }
+
+    @GetMapping("/run/{scenario}")
+    public ResponseEntity<BenchmarkResultDto> runScenario(
+            @PathVariable BenchmarkScenario scenario,
+            @RequestParam(defaultValue = "5") int iterations,
+            @RequestParam(defaultValue = "true") boolean includeExplain,
+            @RequestParam(required = false) Integer documentId,
+            @RequestParam(required = false) String searchTerm,
+            @RequestParam(required = false) String ftsQuery,
+            @RequestParam(required = false) String jsonFilter,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime start,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime end
+    ) {
+        BenchmarkResultDto result = benchmarkService.runScenario(
+                scenario, iterations, includeExplain,
+                documentId, searchTerm, ftsQuery, jsonFilter, start, end
+        );
+        return ResponseEntity.ok(result);
+    }
+
+    @GetMapping("/run-all")
+    public List<BenchmarkResultDto> runAll(
+            @RequestParam(defaultValue = "5") int iterations,
+            @RequestParam(defaultValue = "true") boolean includeExplain
+    ) {
+        return benchmarkService.runAllScenarios(iterations, includeExplain);
+    }
+}
+==> backend/src/main/java/com/r1tokk/backend/controllers/CategoryController.java <==
+package com.r1tokk.backend.controllers;
+
+import com.r1tokk.backend.entities.CategoryEntity;
+import com.r1tokk.backend.services.CategoryService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/v1/categories")
+@RequiredArgsConstructor
+public class CategoryController {
+
+    private final CategoryService categoryService;
+
+    @GetMapping("/{id}/children")
+    public ResponseEntity<List<CategoryEntity>> getChildren(@PathVariable Integer id) {
+        return ResponseEntity.ok(categoryService.getDirectChildren(id));
+    }
+
+    @GetMapping("/tree")
+    public ResponseEntity<List<CategoryEntity>> getSubTree(@RequestParam String lquery) {
+        // Example: /api/v1/categories/tree?lquery=IT.Databases.*
+        return ResponseEntity.ok(categoryService.getFullSubTree(lquery));
+    }
+}
+==> backend/src/main/java/com/r1tokk/backend/controllers/DocumentController.java <==
+package com.r1tokk.backend.controllers;
+
+import com.r1tokk.backend.entities.BlockEntity;
+import com.r1tokk.backend.entities.DocumentEntity;
+import com.r1tokk.backend.services.DocumentService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/v1/documents")
+@RequiredArgsConstructor
+public class DocumentController {
+
+    private final DocumentService documentService;
+
+    @GetMapping("/{id}")
+    public ResponseEntity<DocumentEntity> getDocument(@PathVariable Integer id) {
+        return ResponseEntity.ok(documentService.getDocumentById(id));
+    }
+
+    @GetMapping("/{id}/blocks")
+    public ResponseEntity<List<BlockEntity>> getDocumentBlocks(@PathVariable Integer id) {
+        return ResponseEntity.ok(documentService.getDocumentContent(id));
+    }
+
+    @GetMapping("/search-meta")
+    public ResponseEntity<List<DocumentEntity>> searchByMetadata(@RequestParam String json) {
+        return ResponseEntity.ok(documentService.searchDocumentsByJsonMetadata(json));
+    }
+
+    @GetMapping("/search-key")
+    public ResponseEntity<List<DocumentEntity>> searchByKey(@RequestParam String key) {
+        return ResponseEntity.ok(documentService.searchDocumentsByJsonKey(key));
+    }
+}
+==> backend/src/main/java/com/r1tokk/backend/controllers/DocumentLinkController.java <==
+package com.r1tokk.backend.controllers;
+
+import com.r1tokk.backend.entities.DocumentLinkEntity;
+import com.r1tokk.backend.services.DocumentLinkService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/v1/links")
+@RequiredArgsConstructor
+public class DocumentLinkController {
+
+    private final DocumentLinkService documentLinkService;
+
+    @GetMapping("/incoming/{targetDocId}")
+    public ResponseEntity<List<DocumentLinkEntity>> getIncoming(@PathVariable Integer targetDocId) {
+        return ResponseEntity.ok(documentLinkService.getIncomingLinks(targetDocId));
+    }
+
+    @GetMapping("/outgoing/{sourceDocId}")
+    public ResponseEntity<List<DocumentLinkEntity>> getOutgoing(@PathVariable Integer sourceDocId) {
+        return ResponseEntity.ok(documentLinkService.getOutgoingLinks(sourceDocId));
+    }
+
+    @PostMapping
+    public ResponseEntity<Void> createLink(
+            @RequestParam Integer sourceId,
+            @RequestParam Integer targetId,
+            @RequestParam String type) {
+        documentLinkService.createLink(sourceId, targetId, type);
+        return ResponseEntity.ok().build();
+    }
+}
+==> backend/src/main/java/com/r1tokk/backend/controllers/SearchController.java <==
+package com.r1tokk.backend.controllers;
+
+import com.r1tokk.backend.entities.BlockEntity;
+import com.r1tokk.backend.services.SearchService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/v1/search")
+@RequiredArgsConstructor
+public class SearchController {
+
+    private final SearchService searchService;
+
+    @GetMapping
+    public ResponseEntity<List<BlockEntity>> search(
+            @RequestParam String query,
+            @RequestParam(required = false) UUID userId) {
+
+        return ResponseEntity.ok(searchService.searchKnowledgeBase(query, userId));
+    }
+}
+==> backend/src/main/java/com/r1tokk/backend/controllers/TagController.java <==
+package com.r1tokk.backend.controllers;
+
+import com.r1tokk.backend.entities.DocumentTagEntity;
+import com.r1tokk.backend.entities.TagEntity;
+import com.r1tokk.backend.services.TagService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/v1/tags")
+@RequiredArgsConstructor
+public class TagController {
+
+    private final TagService tagService;
+
+    @GetMapping
+    public ResponseEntity<List<TagEntity>> getAllTags() {
+        return ResponseEntity.ok(tagService.getAllTags());
+    }
+
+    @GetMapping("/document/{documentId}")
+    public ResponseEntity<List<DocumentTagEntity>> getTagsForDocument(@PathVariable Integer documentId) {
+        return ResponseEntity.ok(tagService.getTagsForDocument(documentId));
+    }
+
+    @PostMapping("/document/{documentId}/{tagId}")
+    public ResponseEntity<Void> assignTag(@PathVariable Integer documentId, @PathVariable Integer tagId) {
+        tagService.assignTagToDocument(documentId, tagId);
+        return ResponseEntity.ok().build();
+    }
+}
+==> backend/src/main/java/com/r1tokk/backend/controllers/UserController.java <==
+package com.r1tokk.backend.controllers;
+
+import com.r1tokk.backend.entities.UserEntity;
+import com.r1tokk.backend.services.UserService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/v1/users")
+@RequiredArgsConstructor
+public class UserController {
+
+    private final UserService userService;
+
+    @GetMapping("/{id}")
+    public ResponseEntity<UserEntity> getUser(@PathVariable UUID id) {
+        return ResponseEntity.ok(userService.getUserById(id));
+    }
+
+    @GetMapping("/by-email")
+    public ResponseEntity<UserEntity> getUserByEmail(@RequestParam String email) {
+        return ResponseEntity.ok(userService.getUserByEmail(email));
+    }
+}
+==> backend/src/main/java/com/r1tokk/backend/dto/BenchmarkResultDto.java <==
+package com.r1tokk.backend.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class BenchmarkResultDto {
+    private BenchmarkScenario scenario;
+    private String description;
+    private String tableName;
+    private String sql;
+    private int iterations;
+    private long rowsMatched;
+
+    private double minTimeMs;
+    private double maxTimeMs;
+    private double avgTimeMs;
+    private double totalTimeMs;
+    private List<Double> runsMs;
+
+    private Double dbPlanningTimeMs;
+    private Double dbExecutionTimeMs;
+    private List<String> explainPlan;
+
+    private LocalDateTime executedAt;
+}
+==> backend/src/main/java/com/r1tokk/backend/dto/BenchmarkScenario.java <==
+package com.r1tokk.backend.dto;
+
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+
+@Getter
+@RequiredArgsConstructor
+public enum BenchmarkScenario {
+
+    COMPOSITE_BTREE(
+            "Composite B-Tree (blocks: document_id, sort_order)",
+            "blocks",
+            "SELECT * FROM blocks WHERE document_id = ? ORDER BY sort_order"
+    ),
+    HASH_EXACT_MATCH(
+            "Hash Index (search_history: exact match on search_term)",
+            "search_history",
+            "SELECT COUNT(*) FROM search_history WHERE search_term = ?"
+    ),
+    GIN_FTS(
+            "GIN Full-Text Search (blocks: to_tsvector on content)",
+            "blocks",
+            "SELECT document_id FROM blocks WHERE to_tsvector('simple', content) @@ to_tsquery('simple', ?)"
+    ),
+    LIKE_FTS_BASELINE(
+            "Baseline ILIKE (blocks: pattern match without FTS)",
+            "blocks",
+            "SELECT document_id FROM blocks WHERE content ILIKE ?"
+    ),
+    GIN_JSONB(
+            "GIN JSONB (documents: containment @> on properties)",
+            "documents",
+            "SELECT title FROM documents WHERE properties @> cast(? as jsonb)"
+    ),
+    BRIN_TIME_RANGE(
+            "BRIN Time-Series (audit_logs: range on created_at)",
+            "audit_logs",
+            "SELECT * FROM audit_logs WHERE created_at BETWEEN ? AND ?"
+    ),
+    PARTIAL_PDF(
+            "Partial Index (attachments: PDF files for document)",
+            "attachments",
+            "SELECT * FROM attachments WHERE document_id = ? AND mime_type = 'application/pdf'"
+    );
+
+    private final String description;
+    private final String tableName;
+    private final String sqlTemplate;
+}
+==> backend/src/main/java/com/r1tokk/backend/dto/BenchmarkScenarioDto.java <==
+package com.r1tokk.backend.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class BenchmarkScenarioDto {
+    private String scenario;
+    private String description;
+    private String tableName;
+    private String sqlTemplate;
+}
+==> backend/src/main/java/com/r1tokk/backend/entities/AttachmentEntity.java <==
+package com.r1tokk.backend.entities;
+
+import jakarta.persistence.*;
+import lombok.*;
+
+@Entity
+@Table(name = "attachments")
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+public class AttachmentEntity {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "attachment_id")
+    private Integer attachmentId;
+
+    @Column(name = "document_id")
+    private Integer documentId;
+
+    @Column(name = "file_name", length = 255, nullable = false)
+    private String fileName;
+
+    @Column(name = "mime_type", length = 50)
+    private String mimeType;
+
+    @Column(name = "size_bytes")
+    private Long sizeBytes;
+}
+
+==> backend/src/main/java/com/r1tokk/backend/entities/AuditLogEntity.java <==
+package com.r1tokk.backend.entities;
+
+import jakarta.persistence.*;
+import lombok.*;
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+@Entity
+@Table(name = "audit_logs")
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+public class AuditLogEntity {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "log_id")
+    private Long logId;
+
+    @Column(name = "document_id")
+    private Integer documentId;
+
+    @Column(name = "user_id")
+    private UUID userId;
+
+    @Column(length = 20, nullable = false)
+    private String action;
+
+    @Column(name = "created_at", insertable = false, updatable = false)
+    private LocalDateTime createdAt;
+}
+
+==> backend/src/main/java/com/r1tokk/backend/entities/BlockEntity.java <==
+package com.r1tokk.backend.entities;
+
+import jakarta.persistence.*;
+import lombok.*;
+
+@Entity
+@Table(name = "blocks")
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+public class BlockEntity {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "block_id")
+    private Integer blockId;
+
+    @Column(name = "document_id")
+    private Integer documentId;
+
+    @Column(name = "block_type", length = 20, nullable = false)
+    private String blockType;
+
+    @Column(columnDefinition = "TEXT")
+    private String content;
+
+    @Column(name = "sort_order", nullable = false)
+    private Integer sortOrder;
+}
+
+==> backend/src/main/java/com/r1tokk/backend/entities/CategoryEntity.java <==
+package com.r1tokk.backend.entities;
+
+import jakarta.persistence.*;
+import lombok.*;
+
+@Entity
+@Table(name = "categories")
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+public class CategoryEntity {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "category_id")
+    private Integer categoryId;
+
+    @Column(name = "parent_category_id")
+    private Integer parentCategoryId;
+
+    @Column(length = 100, nullable = false)
+    private String name;
+
+    @Column(columnDefinition = "ltree")
+    private String path;
+}
+
+==> backend/src/main/java/com/r1tokk/backend/entities/DocumentEntity.java <==
+package com.r1tokk.backend.entities;
+
+import jakarta.persistence.*;
+import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+@Entity
+@Table(name = "documents")
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+public class DocumentEntity {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "document_id")
+    private Integer documentId;
+
+    @Column(name = "category_id")
+    private Integer categoryId;
+
+    @Column(name = "author_id")
+    private UUID authorId;
+
+    @Column(length = 255, nullable = false)
+    private String title;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private String properties;
+
+    @Column(name = "created_at", insertable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    @Column(name = "updated_at", insertable = false)
+    private LocalDateTime updatedAt;
+}
+
+==> backend/src/main/java/com/r1tokk/backend/entities/DocumentLinkEntity.java <==
+package com.r1tokk.backend.entities;
+
+import jakarta.persistence.*;
+import lombok.*;
+import java.io.Serializable;
+
+@Data @NoArgsConstructor @AllArgsConstructor
+class DocumentLinkEntityId implements Serializable {
+    private Integer sourceDocId;
+    private Integer targetDocId;
+}
+
+@Entity
+@Table(name = "document_links")
+@IdClass(DocumentLinkEntityId.class)
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+public class DocumentLinkEntity {
+    @Id
+    @Column(name = "source_doc_id")
+    private Integer sourceDocId;
+
+    @Id
+    @Column(name = "target_doc_id")
+    private Integer targetDocId;
+
+    @Column(name = "link_type", length = 20, nullable = false)
+    private String linkType;
+}
+
+==> backend/src/main/java/com/r1tokk/backend/entities/DocumentTagEntity.java <==
+package com.r1tokk.backend.entities;
+
+import jakarta.persistence.*;
+import lombok.*;
+import java.io.Serializable;
+
+@Data @NoArgsConstructor @AllArgsConstructor
+class DocumentTagEntityId implements Serializable {
+    private Integer documentId;
+    private Integer tagId;
+}
+
+@Entity
+@Table(name = "document_tags")
+@IdClass(DocumentTagEntityId.class)
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+public class DocumentTagEntity {
+    @Id
+    @Column(name = "document_id")
+    private Integer documentId;
+
+    @Id
+    @Column(name = "tag_id")
+    private Integer tagId;
+}
+
+==> backend/src/main/java/com/r1tokk/backend/entities/SearchHistoryEntity.java <==
+package com.r1tokk.backend.entities;
+
+import jakarta.persistence.*;
+import lombok.*;
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+@Entity
+@Table(name = "search_history")
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+public class SearchHistoryEntity {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "search_id")
+    private Long searchId;
+
+    @Column(name = "user_id")
+    private UUID userId;
+
+    @Column(name = "search_term", length = 255, nullable = false)
+    private String searchTerm;
+
+    @Column(name = "created_at", insertable = false, updatable = false)
+    private LocalDateTime createdAt;
+}
+
+==> backend/src/main/java/com/r1tokk/backend/entities/TagEntity.java <==
+package com.r1tokk.backend.entities;
+
+import jakarta.persistence.*;
+import lombok.*;
+
+@Entity
+@Table(name = "tags")
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+public class TagEntity {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "tag_id")
+    private Integer tagId;
+
+    @Column(length = 50, nullable = false, unique = true)
+    private String name;
+}
+
+==> backend/src/main/java/com/r1tokk/backend/entities/UserEntity.java <==
+package com.r1tokk.backend.entities;
+
+import jakarta.persistence.*;
+import lombok.*;
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+@Entity
+@Table(name = "users")
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+public class UserEntity {
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "user_id")
+    private UUID userId;
+
+    @Column(length = 50, nullable = false)
+    private String username;
+
+    @Column(length = 100, nullable = false, unique = true)
+    private String email;
+
+    @Column(name = "created_at", insertable = false, updatable = false)
+    private LocalDateTime createdAt;
+}
+
+==> backend/src/main/java/com/r1tokk/backend/repositories/AttachmentRepo.java <==
+package com.r1tokk.backend.repositories;
+
+import com.r1tokk.backend.entities.AttachmentEntity;
+import org.springframework.data.jpa.repository.JpaRepository;
+import java.util.List;
+
+public interface AttachmentRepo extends JpaRepository<AttachmentEntity, Integer> {
+    List<AttachmentEntity> findByDocumentId(Integer documentId);
+    List<AttachmentEntity> findByDocumentIdAndMimeType(Integer documentId, String mimeType);
+}
+==> backend/src/main/java/com/r1tokk/backend/repositories/AuditLogRepo.java <==
+package com.r1tokk.backend.repositories;
+
+import com.r1tokk.backend.entities.AuditLogEntity;
+import org.springframework.data.jpa.repository.JpaRepository;
+import java.time.LocalDateTime;
+import java.util.List;
+
+public interface AuditLogRepo extends JpaRepository<AuditLogEntity, Long> {
+    List<AuditLogEntity> findByCreatedAtBetween(LocalDateTime start, LocalDateTime end);
+    List<AuditLogEntity> findByDocumentId(Integer documentId);
+}
+==> backend/src/main/java/com/r1tokk/backend/repositories/BlockRepo.java <==
+package com.r1tokk.backend.repositories;
+
+import com.r1tokk.backend.entities.BlockEntity;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import java.util.List;
+
+public interface BlockRepo extends JpaRepository<BlockEntity, Integer> {
+    List<BlockEntity> findByDocumentIdOrderBySortOrderAsc(Integer documentId);
+
+    @Query(nativeQuery = true, value = "SELECT * FROM blocks WHERE to_tsvector('simple', content) @@ to_tsquery('simple', :searchQuery)")
+    List<BlockEntity> searchContentFullText(@Param("searchQuery") String searchQuery);
+}
+==> backend/src/main/java/com/r1tokk/backend/repositories/CategoryRepo.java <==
+package com.r1tokk.backend.repositories;
+
+import com.r1tokk.backend.entities.CategoryEntity;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import java.util.List;
+
+public interface CategoryRepo extends JpaRepository<CategoryEntity, Integer> {
+    List<CategoryEntity> findByParentCategoryId(Integer parentCategoryId);
+
+    @Query(nativeQuery = true, value = "SELECT * FROM categories WHERE path ~ cast(:lquery as lquery)")
+    List<CategoryEntity> findSubTree(@Param("lquery") String lquery);
+
+    @Query(nativeQuery = true, value = "SELECT * FROM categories WHERE path @> (SELECT path FROM categories WHERE category_id = :id)")
+    List<CategoryEntity> findAncestors(@Param("id") Integer categoryId);
+}
+
+==> backend/src/main/java/com/r1tokk/backend/repositories/DocumentLinkRepo.java <==
+package com.r1tokk.backend.repositories;
+
+import com.r1tokk.backend.entities.DocumentLinkEntity;
+import org.springframework.data.jpa.repository.JpaRepository;
+import java.util.List;
+
+public interface DocumentLinkRepo extends JpaRepository<DocumentLinkEntity, Object> {
+    List<DocumentLinkEntity> findByTargetDocId(Integer targetDocId);
+    List<DocumentLinkEntity> findBySourceDocId(Integer sourceDocId);
+}
+==> backend/src/main/java/com/r1tokk/backend/repositories/DocumentRepo.java <==
+package com.r1tokk.backend.repositories;
+
+import com.r1tokk.backend.entities.DocumentEntity;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import java.util.List;
+import java.util.UUID;
+
+public interface DocumentRepo extends JpaRepository<DocumentEntity, Integer> {
+    List<DocumentEntity> findByCategoryId(Integer categoryId);
+    List<DocumentEntity> findByAuthorId(UUID authorId);
+
+    @Query(nativeQuery = true, value = "SELECT * FROM documents WHERE properties @> cast(:jsonFragment as jsonb)")
+    List<DocumentEntity> findByJsonProperties(@Param("jsonFragment") String jsonFragment);
+}
+==> backend/src/main/java/com/r1tokk/backend/repositories/DocumentTagRepo.java <==
+package com.r1tokk.backend.repositories;
+
+import com.r1tokk.backend.entities.DocumentTagEntity;
+import org.springframework.data.jpa.repository.JpaRepository;
+import java.util.List;
+
+public interface DocumentTagRepo extends JpaRepository<DocumentTagEntity, Object> {
+    List<DocumentTagEntity> findByDocumentId(Integer documentId);
+    List<DocumentTagEntity> findByTagId(Integer tagId);
+}
+==> backend/src/main/java/com/r1tokk/backend/repositories/SearchHistoryRepo.java <==
+package com.r1tokk.backend.repositories;
+
+import com.r1tokk.backend.entities.SearchHistoryEntity;
+import org.springframework.data.jpa.repository.JpaRepository;
+import java.util.List;
+import java.util.UUID;
+
+public interface SearchHistoryRepo extends JpaRepository<SearchHistoryEntity, Long> {
+    List<SearchHistoryEntity> findByUserId(UUID userId);
+    List<SearchHistoryEntity> findBySearchTerm(String searchTerm);
+}
+==> backend/src/main/java/com/r1tokk/backend/repositories/TagRepo.java <==
+package com.r1tokk.backend.repositories;
+
+import com.r1tokk.backend.entities.TagEntity;
+import org.springframework.data.jpa.repository.JpaRepository;
+import java.util.Optional;
+
+public interface TagRepo extends JpaRepository<TagEntity, Integer> {
+    Optional<TagEntity> findByName(String name);
+}
+==> backend/src/main/java/com/r1tokk/backend/repositories/UserRepo.java <==
+package com.r1tokk.backend.repositories;
+
+
+import com.r1tokk.backend.entities.UserEntity;
+import org.springframework.data.jpa.repository.JpaRepository;
+import java.util.Optional;
+import java.util.UUID;
+
+public interface UserRepo extends JpaRepository<UserEntity, UUID> {
+    Optional<UserEntity> findByEmail(String email);
+    Optional<UserEntity> findByUsername(String username);
+}
+==> backend/src/main/java/com/r1tokk/backend/services/AttachmentService.java <==
+package com.r1tokk.backend.services;
+
+import com.r1tokk.backend.entities.AttachmentEntity;
+import com.r1tokk.backend.repositories.AttachmentRepo;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class AttachmentService {
+
+    private final AttachmentRepo attachmentRepo;
+
+    @Transactional(readOnly = true)
+    public List<AttachmentEntity> getDocumentAttachments(Integer documentId) {
+        return attachmentRepo.findByDocumentId(documentId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AttachmentEntity> getPdfAttachments(Integer documentId) {
+        return attachmentRepo.findByDocumentIdAndMimeType(documentId, "application/pdf");
+    }
+}
+==> backend/src/main/java/com/r1tokk/backend/services/AuditLogService.java <==
+package com.r1tokk.backend.services;
+
+import com.r1tokk.backend.entities.AuditLogEntity;
+import com.r1tokk.backend.repositories.AuditLogRepo;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class AuditLogService {
+
+    private final AuditLogRepo auditLogRepo;
+
+    @Transactional(readOnly = true)
+    public List<AuditLogEntity> getLogsInTimeframe(LocalDateTime start, LocalDateTime end) {
+        // Leverages the BRIN index on created_at
+        return auditLogRepo.findByCreatedAtBetween(start, end);
+    }
+}
+==> backend/src/main/java/com/r1tokk/backend/services/BenchmarkService.java <==
+package com.r1tokk.backend.services;
+
+import com.r1tokk.backend.dto.BenchmarkResultDto;
+import com.r1tokk.backend.dto.BenchmarkScenario;
+import com.r1tokk.backend.dto.BenchmarkScenarioDto;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.ResultSetExtractor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StopWatch;
+
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+@Service
+@RequiredArgsConstructor
+public class BenchmarkService {
+
+    private final JdbcTemplate jdbcTemplate;
+
+    private static final Pattern PLANNING_TIME_PATTERN = Pattern.compile("Planning Time:\\s+([0-9.]+)\\s+ms");
+    private static final Pattern EXECUTION_TIME_PATTERN = Pattern.compile("Execution Time:\\s+([0-9.]+)\\s+ms");
+
+    public List<BenchmarkScenarioDto> getAvailableScenarios() {
+        return Arrays.stream(BenchmarkScenario.values())
+                .map(s -> BenchmarkScenarioDto.builder()
+                        .scenario(s.name())
+                        .description(s.getDescription())
+                        .tableName(s.getTableName())
+                        .sqlTemplate(s.getSqlTemplate())
+                        .build())
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public BenchmarkResultDto runScenario(
+            BenchmarkScenario scenario,
+            int iterations,
+            boolean includeExplain,
+            Integer documentId,
+            String searchTerm,
+            String ftsQuery,
+            String jsonFilter,
+            LocalDateTime start,
+            LocalDateTime end
+    ) {
+        int safeIterations = Math.max(1, Math.min(iterations, 50));
+
+        return switch (scenario) {
+            case COMPOSITE_BTREE -> {
+                int targetDocId = documentId != null ? documentId : 100;
+                yield executeBenchmark(scenario, safeIterations, includeExplain, false, targetDocId);
+            }
+            case HASH_EXACT_MATCH -> {
+                String term = (searchTerm != null && !searchTerm.isBlank()) ? searchTerm : "PostgreSQL";
+                yield executeBenchmark(scenario, safeIterations, includeExplain, true, term);
+            }
+            case GIN_FTS -> {
+                String rawQuery = (ftsQuery != null && !ftsQuery.isBlank()) ? ftsQuery : "курсова & бази";
+                String formatted = formatTsQuery(rawQuery);
+                yield executeBenchmark(scenario, safeIterations, includeExplain, false, formatted);
+            }
+            case LIKE_FTS_BASELINE -> {
+                String raw = (ftsQuery != null && !ftsQuery.isBlank()) ? ftsQuery : "курсова";
+                String pattern = raw.contains("%") ? raw : "%" + raw + "%";
+                yield executeBenchmark(scenario, safeIterations, includeExplain, false, pattern);
+            }
+            case GIN_JSONB -> {
+                String json = (jsonFilter != null && !jsonFilter.isBlank())
+                        ? jsonFilter
+                        : "{\"status\": \"published\"}";
+                yield executeBenchmark(scenario, safeIterations, includeExplain, false, json);
+            }
+            case BRIN_TIME_RANGE -> {
+                LocalDateTime from = start != null ? start : LocalDateTime.of(2026, 1, 1, 0, 0, 0);
+                LocalDateTime to = end != null ? end : LocalDateTime.of(2026, 1, 7, 0, 0, 0);
+                yield executeBenchmark(
+                        scenario,
+                        safeIterations,
+                        includeExplain,
+                        false,
+                        Timestamp.valueOf(from),
+                        Timestamp.valueOf(to)
+                );
+            }
+            case PARTIAL_PDF -> {
+                int pdfDocId = documentId != null ? documentId : 21;
+                yield executeBenchmark(scenario, safeIterations, includeExplain, false, pdfDocId);
+            }
+        };
+    }
+
+    @Transactional(readOnly = true)
+    public List<BenchmarkResultDto> runAllScenarios(int iterations, boolean includeExplain) {
+        List<BenchmarkResultDto> results = new ArrayList<>();
+        for (BenchmarkScenario scenario : BenchmarkScenario.values()) {
+            results.add(runScenario(scenario, iterations, includeExplain, null, null, null, null, null, null));
+        }
+        return results;
+    }
+
+    private BenchmarkResultDto executeBenchmark(
+            BenchmarkScenario scenario,
+            int iterations,
+            boolean includeExplain,
+            boolean isScalarCountQuery,
+            Object... args
+    ) {
+        String sql = scenario.getSqlTemplate();
+        StopWatch stopWatch = new StopWatch(scenario.name());
+        List<Double> runsMs = new ArrayList<>(iterations);
+        long rowsMatched = 0;
+
+        for (int i = 1; i <= iterations; i++) {
+            stopWatch.start("run-" + i);
+            rowsMatched = runQuery(sql, isScalarCountQuery, args);
+            stopWatch.stop();
+
+            double durationMs = round3(stopWatch.lastTaskInfo().getTimeNanos() / 1_000_000.0);
+            runsMs.add(durationMs);
+        }
+
+        double minMs = runsMs.stream().mapToDouble(Double::doubleValue).min().orElse(0.0);
+        double maxMs = runsMs.stream().mapToDouble(Double::doubleValue).max().orElse(0.0);
+        double totalMs = round3(stopWatch.getTotalTimeNanos() / 1_000_000.0);
+        double avgMs = round3(runsMs.stream().mapToDouble(Double::doubleValue).average().orElse(0.0));
+
+        List<String> explainPlan = null;
+        Double dbPlanningMs = null;
+        Double dbExecutionMs = null;
+
+        if (includeExplain) {
+            explainPlan = jdbcTemplate.query(
+                    "EXPLAIN (ANALYZE, BUFFERS) " + sql,
+                    (rs, rowNum) -> rs.getString(1),
+                    args
+            );
+            dbPlanningMs = extractMetric(explainPlan, PLANNING_TIME_PATTERN);
+            dbExecutionMs = extractMetric(explainPlan, EXECUTION_TIME_PATTERN);
+        }
+
+        return BenchmarkResultDto.builder()
+                .scenario(scenario)
+                .description(scenario.getDescription())
+                .tableName(scenario.getTableName())
+                .sql(sql)
+                .iterations(iterations)
+                .rowsMatched(rowsMatched)
+                .minTimeMs(minMs)
+                .maxTimeMs(maxMs)
+                .avgTimeMs(avgMs)
+                .totalTimeMs(totalMs)
+                .runsMs(runsMs)
+                .dbPlanningTimeMs(dbPlanningMs)
+                .dbExecutionTimeMs(dbExecutionMs)
+                .explainPlan(explainPlan)
+                .executedAt(LocalDateTime.now())
+                .build();
+    }
+
+    private long runQuery(String sql, boolean isScalarCountQuery, Object... args) {
+        if (isScalarCountQuery) {
+            Long count = jdbcTemplate.queryForObject(sql, Long.class, args);
+            return count != null ? count : 0L;
+        }
+        Long count = jdbcTemplate.query(sql, (ResultSetExtractor<Long>) rs -> {
+            long rows = 0;
+            while (rs.next()) {
+                rows++;
+            }
+            return rows;
+        }, args);
+        return count != null ? count : 0L;
+    }
+
+    private String formatTsQuery(String rawQuery) {
+        String trimmed = rawQuery.trim();
+        if (trimmed.contains("&") || trimmed.contains("|") || trimmed.contains("!")) {
+            return trimmed;
+        }
+        return trimmed.replaceAll("\\s+", " & ");
+    }
+
+    private Double extractMetric(List<String> planLines, Pattern pattern) {
+        if (planLines == null) return null;
+        for (String line : planLines) {
+            Matcher matcher = pattern.matcher(line);
+            if (matcher.find()) {
+                return Double.parseDouble(matcher.group(1));
+            }
+        }
+        return null;
+    }
+
+    private double round3(double value) {
+        return Math.round(value * 1000.0) / 1000.0;
+    }
+}
+==> backend/src/main/java/com/r1tokk/backend/services/CategoryService.java <==
+package com.r1tokk.backend.services;
+
+import com.r1tokk.backend.entities.CategoryEntity;
+import com.r1tokk.backend.repositories.CategoryRepo;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class CategoryService {
+
+    private final CategoryRepo categoryRepo;
+
+    @Transactional(readOnly = true)
+    public List<CategoryEntity> getDirectChildren(Integer parentId) {
+        return categoryRepo.findByParentCategoryId(parentId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<CategoryEntity> getFullSubTree(String lquery) {
+        return categoryRepo.findSubTree(lquery);
+    }
+
+    @Transactional(readOnly = true)
+    public List<CategoryEntity> getCategoryAncestors(Integer categoryId) {
+        return categoryRepo.findAncestors(categoryId);
+    }
+}
+==> backend/src/main/java/com/r1tokk/backend/services/DocumentLinkService.java <==
+package com.r1tokk.backend.services;
+
+import com.r1tokk.backend.entities.DocumentLinkEntity;
+import com.r1tokk.backend.repositories.DocumentLinkRepo;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class DocumentLinkService {
+
+    private final DocumentLinkRepo documentLinkRepo;
+
+    @Transactional(readOnly = true)
+    public List<DocumentLinkEntity> getIncomingLinks(Integer targetDocId) {
+        return documentLinkRepo.findByTargetDocId(targetDocId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<DocumentLinkEntity> getOutgoingLinks(Integer sourceDocId) {
+        return documentLinkRepo.findBySourceDocId(sourceDocId);
+    }
+
+    @Transactional
+    public void createLink(Integer sourceId, Integer targetId, String type) {
+        DocumentLinkEntity link = DocumentLinkEntity.builder()
+                .sourceDocId(sourceId)
+                .targetDocId(targetId)
+                .linkType(type)
+                .build();
+        documentLinkRepo.save(link);
+    }
+}
+==> backend/src/main/java/com/r1tokk/backend/services/DocumentService.java <==
+package com.r1tokk.backend.services;
+
+import com.r1tokk.backend.entities.BlockEntity;
+import com.r1tokk.backend.entities.DocumentEntity;
+import com.r1tokk.backend.repositories.BlockRepo;
+import com.r1tokk.backend.repositories.DocumentRepo;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.BeanPropertyRowMapper;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class DocumentService {
+
+    private final DocumentRepo documentRepo;
+    private final BlockRepo blockRepo;
+    private final JdbcTemplate jdbcTemplate;
+
+    @Transactional(readOnly = true)
+    public DocumentEntity getDocumentById(Integer documentId) {
+        return documentRepo.findById(documentId)
+                .orElseThrow(() -> new RuntimeException("Document not found"));
+    }
+
+    @Transactional(readOnly = true)
+    public List<DocumentEntity> searchDocumentsByJsonMetadata(String jsonFragment) {
+        return documentRepo.findByJsonProperties(jsonFragment);
+    }
+
+    @Transactional(readOnly = true)
+    public List<DocumentEntity> searchDocumentsByJsonKey(String keyName) {
+        return jdbcTemplate.query(
+                "SELECT * FROM documents WHERE properties ?? ?",
+                new BeanPropertyRowMapper<>(DocumentEntity.class),
+                keyName
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public List<BlockEntity> getDocumentContent(Integer documentId) {
+        return blockRepo.findByDocumentIdOrderBySortOrderAsc(documentId);
+    }
+}
+==> backend/src/main/java/com/r1tokk/backend/services/SearchService.java <==
+package com.r1tokk.backend.services;
+
+import com.r1tokk.backend.entities.BlockEntity;
+import com.r1tokk.backend.entities.SearchHistoryEntity;
+import com.r1tokk.backend.repositories.BlockRepo;
+import com.r1tokk.backend.repositories.SearchHistoryRepo;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class SearchService {
+
+    private final BlockRepo blockRepo;
+    private final SearchHistoryRepo searchHistoryRepo;
+
+    @Transactional
+    public List<BlockEntity> searchKnowledgeBase(String query, UUID userId) {
+        // 1. Save to history (optimized for Hash index on search_term)
+        SearchHistoryEntity history = SearchHistoryEntity.builder()
+                .userId(userId)
+                .searchTerm(query)
+                .build();
+        searchHistoryRepo.save(history);
+
+        // 2. Format query for PostgreSQL to_tsquery (e.g., "spring & boot")
+        String formattedQuery = query.trim().replaceAll("\\s+", " & ");
+
+        // 3. Execute Full-Text Search (optimized for GIN index)
+        return blockRepo.searchContentFullText(formattedQuery);
+    }
+
+    @Transactional(readOnly = true)
+    public List<SearchHistoryEntity> getSearchHistory(String exactTerm) {
+        return searchHistoryRepo.findBySearchTerm(exactTerm);
+    }
+}
+==> backend/src/main/java/com/r1tokk/backend/services/TagService.java <==
+package com.r1tokk.backend.services;
+
+import com.r1tokk.backend.entities.DocumentTagEntity;
+import com.r1tokk.backend.entities.TagEntity;
+import com.r1tokk.backend.repositories.DocumentTagRepo;
+import com.r1tokk.backend.repositories.TagRepo;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class TagService {
+
+    private final TagRepo tagRepo;
+    private final DocumentTagRepo documentTagRepo;
+
+    @Transactional(readOnly = true)
+    public List<TagEntity> getAllTags() {
+        return tagRepo.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public List<DocumentTagEntity> getTagsForDocument(Integer documentId) {
+        return documentTagRepo.findByDocumentId(documentId);
+    }
+
+    @Transactional
+    public void assignTagToDocument(Integer documentId, Integer tagId) {
+        DocumentTagEntity link = DocumentTagEntity.builder()
+                .documentId(documentId)
+                .tagId(tagId)
+                .build();
+        documentTagRepo.save(link);
+    }
+}
+==> backend/src/main/java/com/r1tokk/backend/services/UserService.java <==
+package com.r1tokk.backend.services;
+
+import com.r1tokk.backend.entities.UserEntity;
+import com.r1tokk.backend.repositories.UserRepo;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class UserService {
+
+    private final UserRepo userRepo;
+
+    @Transactional(readOnly = true)
+    public UserEntity getUserById(UUID userId) {
+        return userRepo.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+    }
+
+    @Transactional(readOnly = true)
+    public UserEntity getUserByEmail(String email) {
+        return userRepo.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User with this email not found"));
+    }
+}
+==> backend/src/main/resources/application.yaml <==
+spring:
+  application:
+    name: backend
+
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:../.env[.properties]
+
+  datasource:
+    url: jdbc:postgresql://${DB_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      pool-name: KnowledgeBaseHikariPool
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+
+  jpa:
+    open-in-view: false
+    show-sql: ${SHOW_SQL:false}
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          batch_size: 1000
+        order_inserts: true
+        order_updates: true
+
+server:
+  port: ${SERVER_PORT:8080}
+
+logging:
+  level:
+    root: INFO
+    com.r1tokk.backend: DEBUG
+==> backend/src/test/java/com/r1tokk/backend/BackendApplicationTests.java <==
+package com.r1tokk.backend;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+
+@SpringBootTest
+class BackendApplicationTests {
+
+    @Test
+    void contextLoads() {
+    }
+
+}
+
+==> docker-compose.yml <==
+
+==> frontend/eslint.config.js <==
+import js from '@eslint/js'
+import globals from 'globals'
+import reactHooks from 'eslint-plugin-react-hooks'
+import reactRefresh from 'eslint-plugin-react-refresh'
+import { defineConfig, globalIgnores } from 'eslint/config'
+
+export default defineConfig([
+  globalIgnores(['dist']),
+  {
+    files: ['**/*.{js,jsx}'],
+    extends: [
+      js.configs.recommended,
+      reactHooks.configs.flat.recommended,
+      reactRefresh.configs.vite,
+    ],
+    languageOptions: {
+      globals: globals.browser,
+      parserOptions: { ecmaFeatures: { jsx: true } },
+    },
+  },
+])
+
+==> frontend/index.html <==
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>frontend</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
+
+==> frontend/package-lock.json <==
+{
+  "name": "frontend",
+  "version": "0.0.0",
+  "lockfileVersion": 3,
+  "requires": true,
+  "packages": {
+    "": {
+      "name": "frontend",
+      "version": "0.0.0",
+      "dependencies": {
+        "axios": "^1.21.1",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
+        "react-router-dom": "^7.18.5"
+      },
+      "devDependencies": {
+        "@eslint/js": "^10.0.1",
+        "@types/react": "^19.3.0",
+        "@types/react-dom": "^19.3.0",
+        "@vitejs/plugin-react": "^6.1.2",
+        "eslint": "^10.14.0",
+        "eslint-plugin-react-hooks": "^7.1.1",
+        "eslint-plugin-react-refresh": "^0.5.7",
+        "globals": "^17.13.0",
+        "vite": "^8.3.6"
+      }
+    },
+    "node_modules/@babel/code-frame": {
+      "version": "7.29.7",
+      "resolved": "https://registry.npmjs.org/@babel/code-frame/-/code-frame-7.29.7.tgz",
+      "integrity": "sha512-Aup7aUOfpbAUg2ROOJN6Iw5f9DMBlzu0mIkm/malLQFN/YQgO48wCj0Kxa3sEHJvPVFg7siR+qRInwXd2qhQKw==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@babel/helper-validator-identifier": "^7.29.7",
+        "js-tokens": "^4.0.0",
+        "picocolors": "^1.1.1"
+      },
+      "engines": {
+        "node": ">=6.9.0"
+      }
+    },
+    "node_modules/@babel/compat-data": {
+      "version": "7.29.7",
+      "resolved": "https://registry.npmjs.org/@babel/compat-data/-/compat-data-7.29.7.tgz",
+      "integrity": "sha512-locTkQyKvwIEgBzVrn8693ebc97F2U8ZHjbXwDXJ5Fn2TCpNwTlKcaKLkdHop5c/icOFE7qt7Q9JC5hnKNa6Gg==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=6.9.0"
+      }
+    },
+    "node_modules/@babel/core": {
+      "version": "7.29.13",
+      "resolved": "https://registry.npmjs.org/@babel/core/-/core-7.29.13.tgz",
+      "integrity": "sha512-j1nvOQCZYSgp7HLmisnCXFTpVvFODiijQ9QHkORfGKWH6YDtskTEeCJS7eV545GZ9UBzrq0e2xsOd5QQ5PjIqw==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@babel/code-frame": "^7.29.7",
+        "@babel/generator": "^7.29.13",
+        "@babel/helper-compilation-targets": "^7.29.13",
+        "@babel/helper-module-transforms": "^7.29.13",
+        "@babel/helpers": "^7.29.13",
+        "@babel/parser": "^7.29.13",
+        "@babel/template": "^7.29.7",
+        "@babel/traverse": "^7.29.13",
+        "@babel/types": "^7.29.11",
+        "@jridgewell/remapping": "^2.3.5",
+        "convert-source-map": "^2.0.0",
+        "debug": "^4.1.0",
+        "gensync": "^1.0.0-beta.2",
+        "json5": "^2.2.3",
+        "semver": "^6.3.1"
+      },
+      "engines": {
+        "node": ">=6.9.0"
+      },
+      "funding": {
+        "type": "opencollective",
+        "url": "https://opencollective.com/babel"
+      }
+    },
+    "node_modules/@babel/generator": {
+      "version": "7.29.14",
+      "resolved": "https://registry.npmjs.org/@babel/generator/-/generator-7.29.14.tgz",
+      "integrity": "sha512-qSY56jgW5JnSXzuekLVil6zaOQxOCtOHidr65KkaMBw772IuAY28Qx4ZykAcDn8+FRF15qk80XzKwgSc/RYW6g==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@babel/parser": "^7.29.14",
+        "@babel/types": "^7.29.14",
+        "@jridgewell/gen-mapping": "^0.3.12",
+        "@jridgewell/trace-mapping": "^0.3.28",
+        "jsesc": "^3.0.2"
+      },
+      "engines": {
+        "node": ">=6.9.0"
+      }
+    },
+    "node_modules/@babel/helper-compilation-targets": {
+      "version": "7.29.13",
+      "resolved": "https://registry.npmjs.org/@babel/helper-compilation-targets/-/helper-compilation-targets-7.29.13.tgz",
+      "integrity": "sha512-8WxJ4/Vmes3ghacj8VOJy3NW8eyHiFY/4thU/LSBuBE470+igjR/j1ZTNn8fV5VdNrLx6iXUwig526UdOvfP0w==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@babel/compat-data": "^7.29.7",
+        "@babel/helper-validator-option": "^7.29.7",
+        "browserslist": "^4.24.0",
+        "lru-cache": "^5.1.1",
+        "semver": "^6.3.1"
+      },
+      "engines": {
+        "node": ">=6.9.0"
+      }
+    },
+    "node_modules/@babel/helper-globals": {
+      "version": "7.29.7",
+      "resolved": "https://registry.npmjs.org/@babel/helper-globals/-/helper-globals-7.29.7.tgz",
+      "integrity": "sha512-3nQVUAtvkKH9zahfWgw96Jc/uFOmjACE1kQz82E2lqWmHBgjzbNlsC22nuQTfahmWeQtTq5nQ/4Nnd2A1wj4zA==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=6.9.0"
+      }
+    },
+    "node_modules/@babel/helper-module-imports": {
+      "version": "7.29.7",
+      "resolved": "https://registry.npmjs.org/@babel/helper-module-imports/-/helper-module-imports-7.29.7.tgz",
+      "integrity": "sha512-ejHwrQQYcm9xnTivShn2IDOlIzInN34AXskvq9QicvCtEzq1Vzclu/tKF8Jq1Cg8JG2GL6/EmjgsCT7lXepE3g==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@babel/traverse": "^7.29.7",
+        "@babel/types": "^7.29.7"
+      },
+      "engines": {
+        "node": ">=6.9.0"
+      }
+    },
+    "node_modules/@babel/helper-module-transforms": {
+      "version": "7.29.14",
+      "resolved": "https://registry.npmjs.org/@babel/helper-module-transforms/-/helper-module-transforms-7.29.14.tgz",
+      "integrity": "sha512-2XDvQVd9JESaOgGc4jT2/jquTAO7ppA5noTZQqH+MmZ89yjCzScLwtCPbWtkPZylL+TLWR49IwWmk+QkRR4GsA==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@babel/helper-module-imports": "^7.29.7",
+        "@babel/helper-validator-identifier": "^7.29.7",
+        "@babel/traverse": "^7.29.14"
+      },
+      "engines": {
+        "node": ">=6.9.0"
+      },
+      "peerDependencies": {
+        "@babel/core": "^7.0.0"
+      }
+    },
+    "node_modules/@babel/helper-string-parser": {
+      "version": "7.29.14",
+      "resolved": "https://registry.npmjs.org/@babel/helper-string-parser/-/helper-string-parser-7.29.14.tgz",
+      "integrity": "sha512-CXvKMFvM80ihI7Vox9jb+kQjnyjESQNPM+vB7U0Zz6TWuZA+Z/FL0QPMH300h33qJtIx+REeBhXqWOPW48TcAQ==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=6.9.0"
+      }
+    },
+    "node_modules/@babel/helper-validator-identifier": {
+      "version": "7.29.7",
+      "resolved": "https://registry.npmjs.org/@babel/helper-validator-identifier/-/helper-validator-identifier-7.29.7.tgz",
+      "integrity": "sha512-qehxGkRj55h/ff8EMaJ+cYhyaKlHIxqYDn682wQD7RNp9UujOQsHog2uS0r2vzr4pW+sXf90NeeayjcNaX3fFg==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=6.9.0"
+      }
+    },
+    "node_modules/@babel/helper-validator-option": {
+      "version": "7.29.7",
+      "resolved": "https://registry.npmjs.org/@babel/helper-validator-option/-/helper-validator-option-7.29.7.tgz",
+      "integrity": "sha512-N9ZErrD+yW5geCDtBqnOoxmR8+tNKiGuxKlDpuJxfsqpa2dFcexaziGAE/qoHLiDDreVNMupxGmSoNlyvsA3gw==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=6.9.0"
+      }
+    },
+    "node_modules/@babel/helpers": {
+      "version": "7.29.14",
+      "resolved": "https://registry.npmjs.org/@babel/helpers/-/helpers-7.29.14.tgz",
+      "integrity": "sha512-6E3Mi1r0B0umq6vmZa4/78q+64fqO2YY0THUdjDPKUCKhNb0yQy5NQIaPHCSD3ryTgiTss//P4JsWS80AsZ6LQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@babel/template": "^7.29.7",
+        "@babel/types": "^7.29.14"
+      },
+      "engines": {
+        "node": ">=6.9.0"
+      }
+    },
+    "node_modules/@babel/parser": {
+      "version": "7.29.14",
+      "resolved": "https://registry.npmjs.org/@babel/parser/-/parser-7.29.14.tgz",
+      "integrity": "sha512-VL220vXuyO2z3rNIQwY7ftj9UwpqOt+33sH+sBWkOekbsSR2g7EEMnOx24ZlCH0xOA3DM/33SifVFGbnJD8r/w==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@babel/types": "^7.29.14"
+      },
+      "bin": {
+        "parser": "bin/babel-parser.js"
+      },
+      "engines": {
+        "node": ">=6.0.0"
+      }
+    },
+    "node_modules/@babel/template": {
+      "version": "7.29.7",
+      "resolved": "https://registry.npmjs.org/@babel/template/-/template-7.29.7.tgz",
+      "integrity": "sha512-puq+Gf35oI24FeN11LkoUQFqv9uwNeWpxXZi/Ji3rRIoKAzKnxRaZ+Gkj0vKS9ZCiTESfng1N9LyOyXvo+m+Gg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@babel/code-frame": "^7.29.7",
+        "@babel/parser": "^7.29.7",
+        "@babel/types": "^7.29.7"
+      },
+      "engines": {
+        "node": ">=6.9.0"
+      }
+    },
+    "node_modules/@babel/traverse": {
+      "version": "7.29.14",
+      "resolved": "https://registry.npmjs.org/@babel/traverse/-/traverse-7.29.14.tgz",
+      "integrity": "sha512-RAdQJrBgmIH1FWvN0X+1hoDxzMzlP4cv/1Zi4dn4tG1H0cTb+rw7CzUxQJhp1f4ANd8j5vH3fy8BAWFGkBDEsA==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@babel/code-frame": "^7.29.7",
+        "@babel/generator": "^7.29.14",
+        "@babel/helper-globals": "^7.29.7",
+        "@babel/parser": "^7.29.14",
+        "@babel/template": "^7.29.7",
+        "@babel/types": "^7.29.14",
+        "debug": "^4.3.1"
+      },
+      "engines": {
+        "node": ">=6.9.0"
+      }
+    },
+    "node_modules/@babel/types": {
+      "version": "7.29.14",
+      "resolved": "https://registry.npmjs.org/@babel/types/-/types-7.29.14.tgz",
+      "integrity": "sha512-UjI/dKmwJwT9pOszJitq2G6EObZPnsZUfdCr92z2TlF3EZK9J3EdfOKUrCzHl6wFthbzwhzl1Soc/UIwxRiq6w==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@babel/helper-string-parser": "^7.29.14",
+        "@babel/helper-validator-identifier": "^7.29.7"
+      },
+      "engines": {
+        "node": ">=6.9.0"
+      }
+    },
+    "node_modules/@cacheable/memory": {
+      "version": "2.2.0",
+      "resolved": "https://registry.npmjs.org/@cacheable/memory/-/memory-2.2.0.tgz",
+      "integrity": "sha512-CTLKqLItRCEixEAewD3/j9DB3/o96gpTPD4eJ1v+DGOlxZRZncRQkGYqqnAGCscYd6RNeXfGeiuCphsPtqyIfQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@cacheable/utils": "^2.5.0",
+        "@keyv/bigmap": "^1.3.1",
+        "hookified": "^1.15.1",
+        "keyv": "^5.6.0"
+      }
+    },
+    "node_modules/@cacheable/utils": {
+      "version": "2.5.0",
+      "resolved": "https://registry.npmjs.org/@cacheable/utils/-/utils-2.5.0.tgz",
+      "integrity": "sha512-buipgOVDkkPXNR5+xBpDw7Zk2n1EvU7qBJCNUcL7rhQ//kfpOXPAvQ511Os0vpLYJ1pZnvudNytkQt2hst3wqA==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "hashery": "^1.5.1",
+        "keyv": "^5.6.0"
+      }
+    },
+    "node_modules/@emnapi/core": {
+      "version": "2.0.0-beta.2",
+      "resolved": "https://registry.npmjs.org/@emnapi/core/-/core-2.0.0-beta.2.tgz",
+      "integrity": "sha512-MzCVoWtcg4Pm2B3je5mMvYMvj3MmBKw+fU7vbsJc9/iT8ip6/eYIHo/Dsm/mr+wsHB6SEyJDuxB09Yy6r/8+4A==",
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "dependencies": {
+        "@emnapi/wasi-threads": "2.2.0",
+        "tslib": "^2.4.0"
+      }
+    },
+    "node_modules/@emnapi/runtime": {
+      "version": "2.0.0-beta.2",
+      "resolved": "https://registry.npmjs.org/@emnapi/runtime/-/runtime-2.0.0-beta.2.tgz",
+      "integrity": "sha512-JcrSPzPvZuNZvJqPTF9Fw25LbOJ8avzFVlaf2grmH4Cku0oGP47tRgqPZadcfj3YoZMHkFVnCYFbQM8I+i5QEw==",
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "dependencies": {
+        "tslib": "^2.4.0"
+      }
+    },
+    "node_modules/@emnapi/wasi-threads": {
+      "version": "2.2.0",
+      "resolved": "https://registry.npmjs.org/@emnapi/wasi-threads/-/wasi-threads-2.2.0.tgz",
+      "integrity": "sha512-JP7OYH38Q7+pyTAe14raZHLQIK7BDKbdwji+Xi3pcd/6QkJYQH3SX4wu6EplGrGJWRepoNzedfm0G3B9Z4e9Rw==",
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "dependencies": {
+        "tslib": "^2.4.0"
+      }
+    },
+    "node_modules/@eslint-community/eslint-utils": {
+      "version": "4.10.1",
+      "resolved": "https://registry.npmjs.org/@eslint-community/eslint-utils/-/eslint-utils-4.10.1.tgz",
+      "integrity": "sha512-cuadcxVFE8sDK6iWJbs8Sn0av2Nrh2QSGQhVlBW9AaAHqHwjWsZHT8LJ4hFGPh7ASBV2deFdM7H/DPjulmh8rg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "eslint-visitor-keys": "^3.4.3"
+      },
+      "engines": {
+        "node": "^12.22.0 || ^14.17.0 || >=16.0.0"
+      },
+      "funding": {
+        "url": "https://opencollective.com/eslint"
+      },
+      "peerDependencies": {
+        "eslint": "^6.0.0 || ^7.0.0 || >=8.0.0"
+      }
+    },
+    "node_modules/@eslint-community/eslint-utils/node_modules/eslint-visitor-keys": {
+      "version": "3.4.3",
+      "resolved": "https://registry.npmjs.org/eslint-visitor-keys/-/eslint-visitor-keys-3.4.3.tgz",
+      "integrity": "sha512-wpc+LXeiyiisxPlEkUzU6svyS1frIO3Mgxj1fdy7Pm8Ygzguax2N3Fa/D/ag1WqbOprdI+uY6wMUl8/a2G+iag==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "engines": {
+        "node": "^12.22.0 || ^14.17.0 || >=16.0.0"
+      },
+      "funding": {
+        "url": "https://opencollective.com/eslint"
+      }
+    },
+    "node_modules/@eslint-community/regexpp": {
+      "version": "4.12.3",
+      "resolved": "https://registry.npmjs.org/@eslint-community/regexpp/-/regexpp-4.12.3.tgz",
+      "integrity": "sha512-R76UKbvsqI68DJJVTVyqFKqU98CN4+B+acxNfEA2IFarSzP0SjtKf/3+fFiXzTyv5Fj3PxLkGHe2wnVWWMxobQ==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": "^12.0.0 || ^14.0.0 || >=16.0.0"
+      }
+    },
+    "node_modules/@eslint/config-array": {
+      "version": "0.23.6",
+      "resolved": "https://registry.npmjs.org/@eslint/config-array/-/config-array-0.23.6.tgz",
+      "integrity": "sha512-WrTH7nioI9QPY4NZGnsywmecswJdgeq4BCM76qok9VgjTO29ZgUzUvcuJLVPYVQM4uDbaPBU0M33R9DIxI8X3w==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@eslint/object-schema": "^3.0.5",
+        "debug": "^4.3.1",
+        "minimatch": "^11.0.5"
+      },
+      "engines": {
+        "node": "^20.19.0 || ^22.13.0 || >=24"
+      }
+    },
+    "node_modules/@eslint/config-helpers": {
+      "version": "0.7.0",
+      "resolved": "https://registry.npmjs.org/@eslint/config-helpers/-/config-helpers-0.7.0.tgz",
+      "integrity": "sha512-DObd/KKUsU+FaFv4PLxSRenpXfQWmPXXP3pPZ6/K1PCrMu2vQpMDMuQe/BqYeoLcz8ro0bVDF1RxOJgfVEdhUw==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@eslint/core": "^1.2.1"
+      },
+      "engines": {
+        "node": "^20.19.0 || ^22.13.0 || >=24"
+      }
+    },
+    "node_modules/@eslint/core": {
+      "version": "1.2.1",
+      "resolved": "https://registry.npmjs.org/@eslint/core/-/core-1.2.1.tgz",
+      "integrity": "sha512-MwcE1P+AZ4C6DWlpin/OmOA54mmIZ/+xZuJiQd4SyB29oAJjN30UW9wkKNptW2ctp4cEsvhlLY/CsQ1uoHDloQ==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@types/json-schema": "^7.0.15"
+      },
+      "engines": {
+        "node": "^20.19.0 || ^22.13.0 || >=24"
+      }
+    },
+    "node_modules/@eslint/js": {
+      "version": "10.0.1",
+      "resolved": "https://registry.npmjs.org/@eslint/js/-/js-10.0.1.tgz",
+      "integrity": "sha512-zeR9k5pd4gxjZ0abRoIaxdc7I3nDktoXZk2qOv9gCNWx3mVwEn32VRhyLaRsDiJjTs0xq/T8mfPtyuXu7GWBcA==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": "^20.19.0 || ^22.13.0 || >=24"
+      },
+      "funding": {
+        "url": "https://eslint.org/donate"
+      },
+      "peerDependencies": {
+        "eslint": "^10.0.0"
+      },
+      "peerDependenciesMeta": {
+        "eslint": {
+          "optional": true
+        }
+      }
+    },
+    "node_modules/@eslint/object-schema": {
+      "version": "3.0.5",
+      "resolved": "https://registry.npmjs.org/@eslint/object-schema/-/object-schema-3.0.5.tgz",
+      "integrity": "sha512-vqTaUEgxzm+YDSdElad6PiRoX4t8VGDjCtt05zn4nU810UIx/uNEV7/lZJ6KwFThKZOzOxzXy48da+No7HZaMw==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "engines": {
+        "node": "^20.19.0 || ^22.13.0 || >=24"
+      }
+    },
+    "node_modules/@eslint/plugin-kit": {
+      "version": "0.7.3",
+      "resolved": "https://registry.npmjs.org/@eslint/plugin-kit/-/plugin-kit-0.7.3.tgz",
+      "integrity": "sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@eslint/core": "^1.2.1",
+        "levn": "^0.4.1"
+      },
+      "engines": {
+        "node": "^20.19.0 || ^22.13.0 || >=24"
+      }
+    },
+    "node_modules/@humanfs/core": {
+      "version": "0.19.2",
+      "resolved": "https://registry.npmjs.org/@humanfs/core/-/core-0.19.2.tgz",
+      "integrity": "sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@humanfs/types": "^0.15.0"
+      },
+      "engines": {
+        "node": ">=18.18.0"
+      }
+    },
+    "node_modules/@humanfs/node": {
+      "version": "0.16.8",
+      "resolved": "https://registry.npmjs.org/@humanfs/node/-/node-0.16.8.tgz",
+      "integrity": "sha512-gE1eQNZ3R++kTzFUpdGlpmy8kDZD/MLyHqDwqjkVQI0JMdI1D51sy1H958PNXYkM2rAac7e5/CnIKZrHtPh3BQ==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@humanfs/core": "^0.19.2",
+        "@humanfs/types": "^0.15.0",
+        "@humanwhocodes/retry": "^0.4.0"
+      },
+      "engines": {
+        "node": ">=18.18.0"
+      }
+    },
+    "node_modules/@humanfs/types": {
+      "version": "0.15.0",
+      "resolved": "https://registry.npmjs.org/@humanfs/types/-/types-0.15.0.tgz",
+      "integrity": "sha512-ZZ1w0aoQkwuUuC7Yf+7sdeaNfqQiiLcSRbfI08oAxqLtpXQr9AIVX7Ay7HLDuiLYAaFPu8oBYNq/QIi9URHJ3Q==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "engines": {
+        "node": ">=18.18.0"
+      }
+    },
+    "node_modules/@humanwhocodes/module-importer": {
+      "version": "1.0.1",
+      "resolved": "https://registry.npmjs.org/@humanwhocodes/module-importer/-/module-importer-1.0.1.tgz",
+      "integrity": "sha512-bxveV4V8v5Yb4ncFTT3rPSgZBOpCkjfK0y4oVVVJwIuDVBRMDXrPyXRL988i5ap9m9bnyEEjWfm5WkBmtffLfA==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "engines": {
+        "node": ">=12.22"
+      },
+      "funding": {
+        "type": "github",
+        "url": "https://github.com/sponsors/nzakas"
+      }
+    },
+    "node_modules/@humanwhocodes/retry": {
+      "version": "0.4.3",
+      "resolved": "https://registry.npmjs.org/@humanwhocodes/retry/-/retry-0.4.3.tgz",
+      "integrity": "sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "engines": {
+        "node": ">=18.18"
+      },
+      "funding": {
+        "type": "github",
+        "url": "https://github.com/sponsors/nzakas"
+      }
+    },
+    "node_modules/@isaacs/nonrecursive-glob-match": {
+      "version": "1.1.0",
+      "resolved": "https://registry.npmjs.org/@isaacs/nonrecursive-glob-match/-/nonrecursive-glob-match-1.1.0.tgz",
+      "integrity": "sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==",
+      "dev": true,
+      "license": "BlueOak-1.0.0"
+    },
+    "node_modules/@jridgewell/gen-mapping": {
+      "version": "0.3.13",
+      "resolved": "https://registry.npmjs.org/@jridgewell/gen-mapping/-/gen-mapping-0.3.13.tgz",
+      "integrity": "sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@jridgewell/sourcemap-codec": "^1.5.0",
+        "@jridgewell/trace-mapping": "^0.3.24"
+      }
+    },
+    "node_modules/@jridgewell/remapping": {
+      "version": "2.3.5",
+      "resolved": "https://registry.npmjs.org/@jridgewell/remapping/-/remapping-2.3.5.tgz",
+      "integrity": "sha512-LI9u/+laYG4Ds1TDKSJW2YPrIlcVYOwi2fUC6xB43lueCjgxV4lffOCZCtYFiH6TNOX+tQKXx97T4IKHbhyHEQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@jridgewell/gen-mapping": "^0.3.5",
+        "@jridgewell/trace-mapping": "^0.3.24"
+      }
+    },
+    "node_modules/@jridgewell/resolve-uri": {
+      "version": "3.1.3",
+      "resolved": "https://registry.npmjs.org/@jridgewell/resolve-uri/-/resolve-uri-3.1.3.tgz",
+      "integrity": "sha512-lhTtjtoEArWBjismtfS761S9Hlyn+nIZqOZVYoZ1Xn82PMNMVnk+jj/NhC4fAXGTs7ydONcJiR5vyQBTMDu27g==",
+      "dev": true,
+      "license": "MIT",
+      "engines": {
+        "node": ">=6.0.0"
+      }
+    },
+    "node_modules/@jridgewell/sourcemap-codec": {
+      "version": "1.6.0",
+      "resolved": "https://registry.npmjs.org/@jridgewell/sourcemap-codec/-/sourcemap-codec-1.6.0.tgz",
+      "integrity": "sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/@jridgewell/trace-mapping": {
+      "version": "0.3.31",
+      "resolved": "https://registry.npmjs.org/@jridgewell/trace-mapping/-/trace-mapping-0.3.31.tgz",
+      "integrity": "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@jridgewell/resolve-uri": "^3.1.0",
+        "@jridgewell/sourcemap-codec": "^1.4.14"
+      }
+    },
+    "node_modules/@keyv/bigmap": {
+      "version": "1.3.1",
+      "resolved": "https://registry.npmjs.org/@keyv/bigmap/-/bigmap-1.3.1.tgz",
+      "integrity": "sha512-WbzE9sdmQtKy8vrNPa9BRnwZh5UF4s1KTmSK0KUVLo3eff5BlQNNWDnFOouNpKfPKDnms9xynJjsMYjMaT/aFQ==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "hashery": "^1.4.0",
+        "hookified": "^1.15.0"
+      },
+      "engines": {
+        "node": ">= 18"
+      },
+      "peerDependencies": {
+        "keyv": "^5.6.0"
+      }
+    },
+    "node_modules/@keyv/serialize": {
+      "version": "1.1.1",
+      "resolved": "https://registry.npmjs.org/@keyv/serialize/-/serialize-1.1.1.tgz",
+      "integrity": "sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/@napi-rs/wasm-runtime": {
+      "version": "1.2.6",
+      "resolved": "https://registry.npmjs.org/@napi-rs/wasm-runtime/-/wasm-runtime-1.2.6.tgz",
+      "integrity": "sha512-mRyDmEw9/fCDXCGfL1sbgIw/GUK0PVxRW4YwgPN61F3LQ+fSyoBFarJVzgGyhF6kRzEQZ0FejDqm4WLXSeqQmw==",
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "dependencies": {
+        "@tybys/wasm-util": "^0.10.3"
+      },
+      "engines": {
+        "node": "^20.19.0 || ^22.13.0 || >=23.5.0"
+      },
+      "funding": {
+        "type": "github",
+        "url": "https://github.com/sponsors/Brooooooklyn"
+      },
+      "peerDependencies": {
+        "@emnapi/core": "^1.7.1 || 2.0.0-beta.2",
+        "@emnapi/runtime": "^1.7.1 || 2.0.0-beta.2"
+      }
+    },
+    "node_modules/@oxc-project/types": {
+      "version": "0.156.0",
+      "resolved": "https://registry.npmjs.org/@oxc-project/types/-/types-0.156.0.tgz",
+      "integrity": "sha512-1Duyg48TdJNdyhEB8Xn1L36bT9Pv6GUtlKjHxOys8xkaF/rQq3XJE+bAurSK/AgIz5mGFsb77cn9Pb20+WCScw==",
+      "dev": true,
+      "license": "MIT",
+      "funding": {
+        "url": "https://github.com/sponsors/oxc-project"
+      }
+    },
+    "node_modules/@rolldown/binding-android-arm-eabi": {
+      "version": "1.2.19",
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-android-arm-eabi/-/binding-android-arm-eabi-1.2.19.tgz",
+      "integrity": "sha512-e+Ebe0WT+9tbXmNKPIiC8YrWAHYwug3m6i4p3rZGGulfZri1jtI4HslT+OZnFf/OIHowWF71DTlHwXBP2SiA7A==",
+      "cpu": [
+        "arm"
+      ],
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "android"
+      ],
+      "engines": {
+        "node": "^20.19.0 || >=22.12.0"
+      }
+    },
+    "node_modules/@rolldown/binding-android-arm64": {
+      "version": "1.2.19",
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-android-arm64/-/binding-android-arm64-1.2.19.tgz",
+      "integrity": "sha512-hOombrTJ+szt2ciEzS7oCA78lMPBgF5UMQWCJIyNfnrI7GLl8HYoFqCnpL2gcPOaXMqryGCU5ExdQKyDDcC+yA==",
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "android"
+      ],
+      "engines": {
+        "node": "^20.19.0 || >=22.12.0"
+      }
+    },
+    "node_modules/@rolldown/binding-darwin-arm64": {
+      "version": "1.2.19",
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-darwin-arm64/-/binding-darwin-arm64-1.2.19.tgz",
+      "integrity": "sha512-XoMA2pwCKGTQzUjPgtRwkedH4WmXhdIPKT6l6oOxd1PUbNodGI6DcBekgN7EC//+x3pfBYX/qL1gNmZAqivw5g==",
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "darwin"
+      ],
+      "engines": {
+        "node": "^20.19.0 || >=22.12.0"
+      }
+    },
+    "node_modules/@rolldown/binding-darwin-x64": {
+      "version": "1.2.19",
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-darwin-x64/-/binding-darwin-x64-1.2.19.tgz",
+      "integrity": "sha512-zo8EsSSwMZCY/e+fRnGaX02YGgvJD0yvhNi/9hpGPA2MJ9ZF8dPCw75UGfpI6OpQ/myR/dIYmogRvqiZD0TrXg==",
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "darwin"
+      ],
+      "engines": {
+        "node": "^20.19.0 || >=22.12.0"
+      }
+    },
+    "node_modules/@rolldown/binding-freebsd-x64": {
+      "version": "1.2.19",
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-freebsd-x64/-/binding-freebsd-x64-1.2.19.tgz",
+      "integrity": "sha512-O8ISAOfI1nj7AuBPd30FSF47z7f7lzlk5poQVGgiikvQuGEBFYvW8ki+UEnT+YJPnNGjQzn304klt4O9FUE7mA==",
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "freebsd"
+      ],
+      "engines": {
+        "node": "^20.19.0 || >=22.12.0"
+      }
+    },
+    "node_modules/@rolldown/binding-linux-arm-gnueabihf": {
+      "version": "1.2.19",
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-arm-gnueabihf/-/binding-linux-arm-gnueabihf-1.2.19.tgz",
+      "integrity": "sha512-/lYCba5NO0yq4S0jGMH8QTBtkvQxoXjoQWzF5BcWp9MjB9jxVRD1GQDNofkVjcOj30DWyhLIN/4Oe60JKzaONw==",
+      "cpu": [
+        "arm"
+      ],
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": "^20.19.0 || >=22.12.0"
+      }
+    },
+    "node_modules/@rolldown/binding-linux-arm64-gnu": {
+      "version": "1.2.19",
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-arm64-gnu/-/binding-linux-arm64-gnu-1.2.19.tgz",
+      "integrity": "sha512-pm/apFMBnSbFb3O6nG5pHO1iqHhZrjGDFEjSm+ot9J17XXPvH9L90y5h+jgfHCE+Qdlsvy8qKEcU4VKxgjD+vA==",
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "libc": [
+        "glibc"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": "^20.19.0 || >=22.12.0"
+      }
+    },
+    "node_modules/@rolldown/binding-linux-arm64-musl": {
+      "version": "1.2.19",
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-arm64-musl/-/binding-linux-arm64-musl-1.2.19.tgz",
+      "integrity": "sha512-K1SmQp3FFichn8oqrNIwvFoZ5wcvjC7goBzpaMNvLf9FZc+QB/QvLmnpJZgAAGHiD980tP8FZZnXk2K94rvlxg==",
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "libc": [
+        "musl"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": "^20.19.0 || >=22.12.0"
+      }
+    },
+    "node_modules/@rolldown/binding-linux-ppc64-gnu": {
+      "version": "1.2.19",
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-ppc64-gnu/-/binding-linux-ppc64-gnu-1.2.19.tgz",
+      "integrity": "sha512-I0xwD57jP/3A7+5UPZin2w8Y7XHEmEM5zqpYZOcQ45MlNW6tUJUziymV3yRr7rL4vwyfEcRsRksC4a7Kc08p5Q==",
+      "cpu": [
+        "ppc64"
+      ],
+      "dev": true,
+      "libc": [
+        "glibc"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": "^20.19.0 || >=22.12.0"
+      }
+    },
+    "node_modules/@rolldown/binding-linux-s390x-gnu": {
+      "version": "1.2.19",
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-s390x-gnu/-/binding-linux-s390x-gnu-1.2.19.tgz",
+      "integrity": "sha512-BrtEHT24SNXj9HiXqy+s/kXiSiQGt6EKCPUlRirAoIioVxKGnbXBUEkbZASAei7iZJB0/Ynm+0JP00Ipx7AnSw==",
+      "cpu": [
+        "s390x"
+      ],
+      "dev": true,
+      "libc": [
+        "glibc"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": "^20.19.0 || >=22.12.0"
+      }
+    },
+    "node_modules/@rolldown/binding-linux-x64-gnu": {
+      "version": "1.2.19",
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-x64-gnu/-/binding-linux-x64-gnu-1.2.19.tgz",
+      "integrity": "sha512-rm75/9DkHKeU2WnA8w4X94WGYgLlDCFCfkQC+4bguVJmC/jvDRv2B+2wLOYhyE0fVuv7//Ckk39OoOufyCu76Q==",
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "libc": [
+        "glibc"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": "^20.19.0 || >=22.12.0"
+      }
+    },
+    "node_modules/@rolldown/binding-linux-x64-musl": {
+      "version": "1.2.19",
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-x64-musl/-/binding-linux-x64-musl-1.2.19.tgz",
+      "integrity": "sha512-irh/4+iYFM4GAzpluDErgjz89bj6NDtqqMAG/6O1LG38Ed3NpyebzCpcVNkFW8uhy+/3/BocUvnXDR33CXWe9A==",
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "libc": [
+        "musl"
+      ],
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "engines": {
+        "node": "^20.19.0 || >=22.12.0"
+      }
+    },
+    "node_modules/@rolldown/binding-openharmony-arm64": {
+      "version": "1.2.19",
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-openharmony-arm64/-/binding-openharmony-arm64-1.2.19.tgz",
+      "integrity": "sha512-+KWTWNoPt+CfSq94CiceWu3yPE+QzkaG+phPyz9G60tmZLwfQkcA4AeksafzvJAw4pvg1mcd5a1TkUqVv0s4JA==",
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "openharmony"
+      ],
+      "engines": {
+        "node": "^20.19.0 || >=22.12.0"
+      }
+    },
+    "node_modules/@rolldown/binding-wasm32-wasi": {
+      "version": "1.2.19",
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-wasm32-wasi/-/binding-wasm32-wasi-1.2.19.tgz",
+      "integrity": "sha512-7EH+skOsl5qpWnK0vzamgJFhOv1cwxQpsxm8tI883K9fur5c27p8q87fzEO6BbBPabA2/+s/zR63/pLc137iOg==",
+      "cpu": [
+        "wasm32"
+      ],
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "dependencies": {
+        "@emnapi/core": "2.0.0-beta.2",
+        "@emnapi/runtime": "2.0.0-beta.2",
+        "@napi-rs/wasm-runtime": "1.2.6"
+      },
+      "engines": {
+        "node": "^20.19.0 || ^22.13.0 || >=23.5.0"
+      }
+    },
+    "node_modules/@rolldown/binding-win32-arm64-msvc": {
+      "version": "1.2.19",
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-win32-arm64-msvc/-/binding-win32-arm64-msvc-1.2.19.tgz",
+      "integrity": "sha512-3Q1Yg1Q7tEvBWoZf5rFvG/GKZQPgwfru+p4wBajDfJFBs0SHCpL++dfTjW9gyAKd1T7ZpIYvdaUax7Pa/IhFVQ==",
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "win32"
+      ],
+      "engines": {
+        "node": "^20.19.0 || >=22.12.0"
+      }
+    },
+    "node_modules/@rolldown/binding-win32-x64-msvc": {
+      "version": "1.2.19",
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-win32-x64-msvc/-/binding-win32-x64-msvc-1.2.19.tgz",
+      "integrity": "sha512-y/sqRRc6d7hECzOFc5n3LSeqctmIp9mMjY1Kq4s14uLPd/LZ4z7i1zrW6fMtp2mPeuQIC4e6ULMcwQzMomqQag==",
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "os": [
+        "win32"
+      ],
+      "engines": {
+        "node": "^20.19.0 || >=22.12.0"
+      }
+    },
+    "node_modules/@rolldown/pluginutils": {
+      "version": "1.1.1",
+      "resolved": "https://registry.npmjs.org/@rolldown/pluginutils/-/pluginutils-1.1.1.tgz",
+      "integrity": "sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/@tybys/wasm-util": {
+      "version": "0.10.4",
+      "resolved": "https://registry.npmjs.org/@tybys/wasm-util/-/wasm-util-0.10.4.tgz",
+      "integrity": "sha512-W3c4gRigFS0T/Ma4qIYF3GDAc5AQdHb1yL5znJT1Zv1YaD9Kitx656wBjvr19qbiosmZT8lWDM5BEMynUqX65A==",
+      "dev": true,
+      "license": "MIT",
+      "optional": true,
+      "dependencies": {
+        "tslib": "^2.4.0"
+      }
+    },
+    "node_modules/@types/esrecurse": {
+      "version": "4.3.1",
+      "resolved": "https://registry.npmjs.org/@types/esrecurse/-/esrecurse-4.3.1.tgz",
+      "integrity": "sha512-xJBAbDifo5hpffDBuHl0Y8ywswbiAp/Wi7Y/GtAgSlZyIABppyurxVueOPE8LUQOxdlgi6Zqce7uoEpqNTeiUw==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/@types/estree": {
+      "version": "1.0.10",
+      "resolved": "https://registry.npmjs.org/@types/estree/-/estree-1.0.10.tgz",
+      "integrity": "sha512-lTyOMnOcmRBzdCv6/4zUZCrEhV0xrqQiUZBZtVcbmLHBXKLnN8q89v/wKRF/Q0HbwVsqbIG3o5HDoFl9sduM+g==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/@types/json-schema": {
+      "version": "7.0.15",
+      "resolved": "https://registry.npmjs.org/@types/json-schema/-/json-schema-7.0.15.tgz",
+      "integrity": "sha512-5+fP8P8MFNC+AyZCDxrB2pkZFPGzqQWUzpSeuuVLvm8VMcorNYavBqoFcxK8bQz4Qsbn4oUEEem4wDLfcysGHA==",
+      "dev": true,
+      "license": "MIT"
+    },
+    "node_modules/@types/react": {
+      "version": "19.3.0",
+      "resolved": "https://registry.npmjs.org/@types/react/-/react-19.3.0.tgz",
+      "integrity": "sha512-N0rFCuH9YoxG9/m61l9MfpJKfmLOVU0em7ipIz6TRgSSkvReLB9vL85GB+yr8Bs5leqpvg96JSwF4ZS1s4viQg==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "csstype": "^3.2.2"
+      }
+    },
+    "node_modules/@types/react-dom": {
+      "version": "19.3.0",
+      "resolved": "https://registry.npmjs.org/@types/react-dom/-/react-dom-19.3.0.tgz",
+      "integrity": "sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q==",
+      "dev": true,
+      "license": "MIT",
+      "peerDependencies": {
+        "@types/react": "^19.3.0"
+      }
+    },
+    "node_modules/@vitejs/plugin-react": {
+      "version": "6.3.0",
+      "resolved": "https://registry.npmjs.org/@vitejs/plugin-react/-/plugin-react-6.3.0.tgz",
+      "integrity": "sha512-H9E955aVvD2F4zNHCw4eIZbIfF6xKldlh7MNu+hSU7xwQzh65lI/N+CJWqmfhi0PEjDXIt/H7T7J/4wU63KJiw==",
+      "dev": true,
+      "license": "MIT",
+      "dependencies": {
+        "@rolldown/pluginutils": "^1.0.1"
+      },
+      "engines": {
+        "node": "^20.19.0 || >=22.12.0"
+      },
+      "peerDependencies": {
+        "@rolldown/plugin-babel": "^0.1.7 || ^0.2.0 || ^0.3.0",
+        "babel-plugin-react-compiler": "^1.0.0",
+        "oxc-transform-react": ">=0.152.0 <0.157.0",
+        "vite": "^8.0.0"
+
+==> frontend/package.json <==
+{
+  "name": "frontend",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "lint": "eslint .",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "axios": "^1.21.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.5"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.2",
+    "eslint": "^10.14.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.7",
+    "globals": "^17.13.0",
+    "vite": "^8.3.6"
+  }
+}
+
+==> frontend/src/App.css <==
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #f5f7fa;
+    color: #1f2937;
+}
+
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #111827;
+    padding: 12px 24px;
+    color: #fff;
+}
+
+.nav-links {
+    display: flex;
+    gap: 20px;
+}
+
+.nav-links a {
+    color: #d1d5db;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.nav-links a.active {
+    color: #ffffff;
+    border-bottom: 2px solid #3b82f6;
+    padding-bottom: 4px;
+}
+
+.quick-jump {
+    display: flex;
+    gap: 8px;
+}
+
+.quick-jump input {
+    width: 130px;
+    padding: 6px 10px;
+    border-radius: 4px;
+    border: none;
+}
+
+.container {
+    max-width: 1000px;
+    margin: 24px auto;
+    padding: 0 16px;
+}
+
+.card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-bottom: 16px;
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.form-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+input, select {
+    padding: 8px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    font-size: 14px;
+    flex: 1;
+}
+
+button {
+    padding: 8px 16px;
+    background: #2563eb;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 500;
+}
+
+button:hover {
+    background: #1d4ed8;
+}
+
+button:disabled {
+    background: #93c5fd;
+    cursor: not-allowed;
+}
+
+.tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.tabs button {
+    background: #e5e7eb;
+    color: #374151;
+}
+
+.tabs button.active {
+    background: #2563eb;
+    color: #fff;
+}
+
+.tags-list {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.badge {
+    background: #dbeafe;
+    color: #1e40af;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.block-item {
+    padding: 10px 12px;
+    border-left: 3px solid #3b82f6;
+    background: #f9fafb;
+    margin-bottom: 8px;
+}
+
+.grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    text-align: left;
+    padding: 10px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.error {
+    background: #fee2e2;
+    color: #991b1b;
+    padding: 12px;
+    border-radius: 6px;
+    margin-bottom: 16px;
+}
+
+.muted {
+    color: #6b7280;
+}
+
+pre {
+    background: #f3f4f6;
+    padding: 10px;
+    border-radius: 6px;
+    overflow-x: auto;
+}
+==> frontend/src/App.jsx <==
+import React, { useState } from 'react';
+import { BrowserRouter as Router, Routes, Route, NavLink, useNavigate } from 'react-router-dom';
+import SearchPage from './pages/SearchPage';
+import DocumentPage from './pages/DocumentPage';
+import CategoriesPage from './pages/CategoriesPage';
+import UsersPage from './pages/UsersPage';
+import AuditLogsPage from './pages/AuditLogsPage';
+import './App.css';
+
+const QuickDocJump = () => {
+  const [docId, setDocId] = useState('');
+  const navigate = useNavigate();
+
+  const handleGo = (e) => {
+    e.preventDefault();
+    if (docId.trim()) {
+      navigate(`/documents/${docId.trim()}`);
+      setDocId('');
+    }
+  };
+
+  return (
+      <form onSubmit={handleGo} className="quick-jump">
+        <input
+            type="number"
+            value={docId}
+            onChange={(e) => setDocId(e.target.value)}
+            placeholder="ID документа..."
+        />
+        <button type="submit">Відкрити</button>
+      </form>
+  );
+};
+
+function App() {
+  return (
+      <Router>
+        <header className="navbar">
+          <nav className="nav-links">
+            <NavLink to="/" end>Пошук</NavLink>
+            <NavLink to="/categories">Категорії</NavLink>
+            <NavLink to="/users">Користувачі</NavLink>
+            <NavLink to="/audit">Аудит</NavLink>
+          </nav>
+          <QuickDocJump />
+        </header>
+
+        <main className="container">
+          <Routes>
+            <Route path="/" element={<SearchPage />} />
+            <Route path="/documents/:id" element={<DocumentPage />} />
+            <Route path="/categories" element={<CategoriesPage />} />
+            <Route path="/users" element={<UsersPage />} />
+            <Route path="/audit" element={<AuditLogsPage />} />
+          </Routes>
+        </main>
+      </Router>
+  );
+}
+
+export default App;
+==> frontend/src/api/apiClient.js <==
+import axios from 'axios';
+
+const baseURL = import.meta.env.API_URL || 'http://localhost:8080/api/v1';
+
+const apiClient = axios.create({
+    baseURL,
+    headers: {
+        'Content-Type': 'application/json',
+    },
+});
+
+export default apiClient;
+==> frontend/src/api/apiServices.js <==
+import apiClient from './apiClient';
+
+export const DocumentLinkService = {
+    getIncoming: (targetDocId) => apiClient.get(`/links/incoming/${targetDocId}`),
+    getOutgoing: (sourceDocId) => apiClient.get(`/links/outgoing/${sourceDocId}`),
+    createLink: (sourceId, targetId, type) =>
+        apiClient.post('/links', null, { params: { sourceId, targetId, type } }),
+};
+
+export const TagService = {
+    getAllTags: () => apiClient.get('/tags'),
+    getTagsForDocument: (documentId) => apiClient.get(`/tags/document/${documentId}`),
+    assignTag: (documentId, tagId) => apiClient.post(`/tags/document/${documentId}/${tagId}`),
+};
+
+export const AttachmentService = {
+    getForDocument: (documentId) => apiClient.get(`/attachments/document/${documentId}`),
+    getPdfsForDocument: (documentId) => apiClient.get(`/attachments/document/${documentId}/pdfs`),
+};
+
+export const UserService = {
+    getUser: (id) => apiClient.get(`/users/${id}`),
+    getUserByEmail: (email) => apiClient.get('/users/by-email', { params: { email } }),
+};
+
+export const AuditLogService = {
+    getLogs: (start, end) => apiClient.get('/audit-logs', { params: { start, end } }),
+};
+
+export const SearchService = {
+    search: (query, userId = null) =>
+        apiClient.get('/search', { params: { query, ...(userId && { userId }) } }),
+};
+
+export const DocumentService = {
+    getDocument: (id) => apiClient.get(`/documents/${id}`),
+    getDocumentBlocks: (id) => apiClient.get(`/documents/${id}/blocks`),
+    searchByMetadata: (json) => apiClient.get('/documents/search-meta', { params: { json } }),
+};
+
+export const CategoryService = {
+    getChildren: (id) => apiClient.get(`/categories/${id}/children`),
+    getSubTree: (lquery) => apiClient.get('/categories/tree', { params: { lquery } }),
+};
+==> frontend/src/main.jsx <==
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import App from './App';
+
+ReactDOM.createRoot(document.getElementById('root')).render(
+    <React.StrictMode>
+        <App />
+    </React.StrictMode>
+);
+==> frontend/src/pages/AuditLogsPage.jsx <==
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { AuditLogService } from '../api/apiServices';
+
+const AuditLogsPage = () => {
+    const [startDate, setStartDate] = useState('2026-01-01T00:00');
+    const [endDate, setEndDate] = useState('2026-12-31T23:59');
+    const [logs, setLogs] = useState([]);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState(null);
+
+    const formatLocalDateTime = (dt) => (dt.length === 16 ? `${dt}:00` : dt);
+
+    const fetchLogs = async (e) => {
+        e.preventDefault();
+        if (!startDate || !endDate) return;
+
+        try {
+            setLoading(true);
+            setError(null);
+            const res = await AuditLogService.getLogs(
+                formatLocalDateTime(startDate),
+                formatLocalDateTime(endDate)
+            );
+            setLogs(res.data);
+        } catch (err) {
+            setError(err.response?.data?.message || err.message);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    return (
+        <div className="page">
+            <h1>Журнал аудиту</h1>
+
+            <form onSubmit={fetchLogs} className="card form-row">
+                <label>
+                    Від:
+                    <input
+                        type="datetime-local"
+                        value={startDate}
+                        onChange={(e) => setStartDate(e.target.value)}
+                    />
+                </label>
+                <label>
+                    До:
+                    <input
+                        type="datetime-local"
+                        value={endDate}
+                        onChange={(e) => setEndDate(e.target.value)}
+                    />
+                </label>
+                <button type="submit" disabled={loading}>
+                    {loading ? 'Завантаження...' : 'Отримати логи'}
+                </button>
+            </form>
+
+            {error && <div className="error">Помилка: {error}</div>}
+
+            <div className="card">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Log ID</th>
+                        <th>Час</th>
+                        <th>Дія</th>
+                        <th>Документ</th>
+                        <th>Користувач (UUID)</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {logs.length === 0 ? (
+                        <tr>
+                            <td colSpan="5" className="muted">Записів не знайдено</td>
+                        </tr>
+                    ) : (
+                        logs.map((log) => (
+                            <tr key={log.logId}>
+                                <td>{log.logId}</td>
+                                <td>{log.createdAt}</td>
+                                <td><strong>{log.action}</strong></td>
+                                <td>
+                                    {log.documentId ? (
+                                        <Link to={`/documents/${log.documentId}`}>
+                                            Документ #{log.documentId}
+                                        </Link>
+                                    ) : (
+                                        '—'
+                                    )}
+                                </td>
+                                <td><code>{log.userId || '—'}</code></td>
+                            </tr>
+                        ))
+                    )}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    );
+};
+
+export default AuditLogsPage;
+==> frontend/src/pages/CategoriesPage.jsx <==
+import React, { useState } from 'react';
+import { CategoryService } from '../api/apiServices';
+
+const CategoriesPage = () => {
+    const [parentId, setParentId] = useState('1');
+    const [lquery, setLquery] = useState('IT.Databases.*');
+    const [categories, setCategories] = useState([]);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState(null);
+
+    const fetchChildren = async (e) => {
+        e.preventDefault();
+        if (!parentId) return;
+        try {
+            setLoading(true);
+            setError(null);
+            const res = await CategoryService.getChildren(parentId);
+            setCategories(res.data);
+        } catch (err) {
+            setError(err.response?.data?.message || err.message);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const fetchTree = async (e) => {
+        e.preventDefault();
+        if (!lquery.trim()) return;
+        try {
+            setLoading(true);
+            setError(null);
+            const res = await CategoryService.getSubTree(lquery);
+            setCategories(res.data);
+        } catch (err) {
+            setError(err.response?.data?.message || err.message);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    return (
+        <div className="page">
+            <h1>Категорії та дерево (ltree)</h1>
+
+            <div className="grid-2">
+                <form onSubmit={fetchChildren} className="card">
+                    <h3>Прямі підкатегорії (за ID)</h3>
+                    <div className="form-row">
+                        <input
+                            type="number"
+                            value={parentId}
+                            onChange={(e) => setParentId(e.target.value)}
+                            placeholder="ID батьківської категорії"
+                        />
+                        <button type="submit">Отримати дітей</button>
+                    </div>
+                </form>
+
+                <form onSubmit={fetchTree} className="card">
+                    <h3>Пошук піддерева (lquery)</h3>
+                    <div className="form-row">
+                        <input
+                            type="text"
+                            value={lquery}
+                            onChange={(e) => setLquery(e.target.value)}
+                            placeholder="IT.Databases.*"
+                        />
+                        <button type="submit">Знайти дерево</button>
+                    </div>
+                </form>
+            </div>
+
+            {error && <div className="error">Помилка: {error}</div>}
+            {loading && <p>Завантаження...</p>}
+
+            <div className="card">
+                <h3>Результат ({categories.length})</h3>
+                {categories.length === 0 ? (
+                    <p className="muted">Список порожній</p>
+                ) : (
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Parent ID</th>
+                            <th>Назва</th>
+                            <th>Шлях (ltree)</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {categories.map((cat) => (
+                            <tr key={cat.categoryId}>
+                                <td>{cat.categoryId}</td>
+                                <td>{cat.parentCategoryId ?? '—'}</td>
+                                <td>{cat.name}</td>
+                                <td><code>{cat.path}</code></td>
+                            </tr>
+                        ))}
+                        </tbody>
+                    </table>
+                )}
+            </div>
+        </div>
+    );
+};
+
+export default CategoriesPage;
+==> frontend/src/pages/DocumentPage.jsx <==
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useParams, Link } from 'react-router-dom';
+import {
+    DocumentService,
+    TagService,
+    AttachmentService,
+    DocumentLinkService,
+} from '../api/apiServices';
+
+const DocumentPage = () => {
+    const { id } = useParams();
+    const [doc, setDoc] = useState(null);
+    const [blocks, setBlocks] = useState([]);
+    const [docTags, setDocTags] = useState([]);
+    const [allTags, setAllTags] = useState([]);
+    const [attachments, setAttachments] = useState([]);
+    const [pdfsOnly, setPdfsOnly] = useState(false);
+    const [incomingLinks, setIncomingLinks] = useState([]);
+    const [outgoingLinks, setOutgoingLinks] = useState([]);
+
+    const [selectedTagId, setSelectedTagId] = useState('');
+    const [targetDocId, setTargetDocId] = useState('');
+    const [linkType, setLinkType] = useState('RELATED');
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
+
+    const loadDocumentData = useCallback(async () => {
+        try {
+            setLoading(true);
+            setError(null);
+            const [docRes, blocksRes, docTagsRes, allTagsRes, attRes, inRes, outRes] =
+                await Promise.all([
+                    DocumentService.getDocument(id),
+                    DocumentService.getDocumentBlocks(id),
+                    TagService.getTagsForDocument(id),
+                    TagService.getAllTags(),
+                    pdfsOnly
+                        ? AttachmentService.getPdfsForDocument(id)
+                        : AttachmentService.getForDocument(id),
+                    DocumentLinkService.getIncoming(id),
+                    DocumentLinkService.getOutgoing(id),
+                ]);
+
+            setDoc(docRes.data);
+            setBlocks(blocksRes.data);
+            setDocTags(docTagsRes.data);
+            setAllTags(allTagsRes.data);
+            setAttachments(attRes.data);
+            setIncomingLinks(inRes.data);
+            setOutgoingLinks(outRes.data);
+        } catch (err) {
+            setError(err.response?.data?.message || err.message);
+        } finally {
+            setLoading(false);
+        }
+    }, [id, pdfsOnly]);
+
+    useEffect(() => {
+        if (id) loadDocumentData();
+    }, [id, loadDocumentData]);
+
+    // Словник tagId -> name для швидкого відображення назв тегів документа
+    const tagMap = useMemo(() => {
+        const map = {};
+        allTags.forEach((t) => {
+            map[t.tagId] = t.name;
+        });
+        return map;
+    }, [allTags]);
+
+    const assignedTagIds = useMemo(() => new Set(docTags.map((dt) => dt.tagId)), [docTags]);
+    const availableTags = useMemo(
+        () => allTags.filter((t) => !assignedTagIds.has(t.tagId)),
+        [allTags, assignedTagIds]
+    );
+
+    const handleAssignTag = async (e) => {
+        e.preventDefault();
+        if (!selectedTagId) return;
+        try {
+            await TagService.assignTag(id, selectedTagId);
+            setSelectedTagId('');
+            loadDocumentData();
+        } catch (err) {
+            alert('Помилка додавання тегу: ' + (err.response?.data?.message || err.message));
+        }
+    };
+
+    const handleCreateLink = async (e) => {
+        e.preventDefault();
+        if (!targetDocId || !linkType) return;
+        try {
+            await DocumentLinkService.createLink(id, targetDocId, linkType);
+            setTargetDocId('');
+            loadDocumentData();
+        } catch (err) {
+            alert('Помилка створення зв’язку: ' + (err.response?.data?.message || err.message));
+        }
+    };
+
+    const formatBytes = (bytes) => {
+        if (bytes == null) return '—';
+        if (bytes < 1024) return `${bytes} B`;
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    };
+
+    const formatProperties = (props) => {
+        if (!props) return null;
+        try {
+            const obj = typeof props === 'string' ? JSON.parse(props) : props;
+            return JSON.stringify(obj, null, 2);
+        } catch {
+            return props;
+        }
+    };
+
+    if (loading) return <div className="page">Завантаження документа...</div>;
+    if (error) return <div className="page error">Помилка: {error}</div>;
+    if (!doc) return <div className="page">Документ не знайдено</div>;
+
+    return (
+        <div className="page">
+            <h1>{doc.title || `Документ #${doc.documentId}`}</h1>
+            <p className="muted" style={{ fontSize: '14px' }}>
+                ID: {doc.documentId} | Категорія ID: {doc.categoryId ?? '—'} | Автор: {doc.authorId ?? '—'}
+                {doc.createdAt && ` | Створено: ${doc.createdAt}`}
+                {doc.updatedAt && ` | Оновлено: ${doc.updatedAt}`}
+            </p>
+
+            {/* Властивості (JSONB) */}
+            {doc.properties && (
+                <section className="card">
+                    <h3>Властивості (JSONB)</h3>
+                    <pre>{formatProperties(doc.properties)}</pre>
+                </section>
+            )}
+
+            {/* Теги */}
+            <section className="card">
+                <h3>Теги</h3>
+                <div className="tags-list">
+                    {docTags.length === 0 && <span className="muted">Тегів немає</span>}
+                    {docTags.map((dt) => (
+                        <span key={`${dt.documentId}-${dt.tagId}`} className="badge">
+                            #{tagMap[dt.tagId] || `Тег #${dt.tagId}`}
+                        </span>
+                    ))}
+                </div>
+                <form onSubmit={handleAssignTag} className="form-row" style={{ marginTop: '10px' }}>
+                    <select value={selectedTagId} onChange={(e) => setSelectedTagId(e.target.value)}>
+                        <option value="">Оберіть тег...</option>
+                        {availableTags.map((t) => (
+                            <option key={t.tagId} value={t.tagId}>
+                                {t.name}
+                            </option>
+                        ))}
+                    </select>
+                    <button type="submit" disabled={!selectedTagId}>
+                        Призначити тег
+                    </button>
+                </form>
+            </section>
+
+            {/* Контент-блоки */}
+            <section className="card">
+                <h3>Вміст документа</h3>
+                {blocks.length === 0 ? (
+                    <p className="muted">Блоки відсутні</p>
+                ) : (
+                    blocks.map((block) => (
+                        <div key={block.blockId} className="block-item">
+                            <div className="muted" style={{ fontSize: '12px', marginBottom: '4px' }}>
+                                #{block.sortOrder} • {block.blockType}
+                            </div>
+                            <div>{block.content}</div>
+                        </div>
+                    ))
+                )}
+            </section>
+
+            {/* Вкладення */}
+            <section className="card">
+                <div className="card-header">
+                    <h3>Вкладення ({attachments.length})</h3>
+                    <label style={{ cursor: 'pointer' }}>
+                        <input
+                            type="checkbox"
+                            checked={pdfsOnly}
+                            onChange={(e) => setPdfsOnly(e.target.checked)}
+                        />{' '}
+                        Тільки PDF
+                    </label>
+                </div>
+                {attachments.length === 0 ? (
+                    <p className="muted">Вкладень немає</p>
+                ) : (
+                    <ul>
+                        {attachments.map((att) => (
+                            <li key={att.attachmentId}>
+                                <strong>{att.fileName}</strong> — {att.mimeType || 'невідомий тип'} (
+                                {formatBytes(att.sizeBytes)})
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </section>
+
+            {/* Зв'язки між документами */}
+            <section className="card">
+                <h3>Зв'язки документа</h3>
+                <div className="grid-2">
+                    <div>
+                        <h4>Вихідні посилання ({outgoingLinks.length})</h4>
+                        {outgoingLinks.length === 0 ? (
+                            <p className="muted">Немає</p>
+                        ) : (
+                            <ul>
+                                {outgoingLinks.map((link) => (
+                                    <li key={`${link.sourceDocId}-${link.targetDocId}`}>
+                                        [{link.linkType}] →{' '}
+                                        <Link to={`/documents/${link.targetDocId}`}>
+                                            Документ #{link.targetDocId}
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </div>
+                    <div>
+                        <h4>Вхідні посилання ({incomingLinks.length})</h4>
+                        {incomingLinks.length === 0 ? (
+                            <p className="muted">Немає</p>
+                        ) : (
+                            <ul>
+                                {incomingLinks.map((link) => (
+                                    <li key={`${link.sourceDocId}-${link.targetDocId}`}>
+                                        <Link to={`/documents/${link.sourceDocId}`}>
+                                            Документ #{link.sourceDocId}
+                                        </Link>{' '}
+                                        → [{link.linkType}]
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </div>
+                </div>
+
+                <form onSubmit={handleCreateLink} className="form-row" style={{ marginTop: '12px' }}>
+                    <input
+                        type="number"
+                        value={targetDocId}
+                        onChange={(e) => setTargetDocId(e.target.value)}
+                        placeholder="ID цільового документа"
+                    />
+                    <input
+                        type="text"
+                        value={linkType}
+                        onChange={(e) => setLinkType(e.target.value)}
+                        placeholder="Тип (напр. REFERENCES)"
+                        maxLength={20}
+                    />
+                    <button type="submit">Створити зв'язок</button>
+                </form>
+            </section>
+        </div>
+    );
+};
+
+export default DocumentPage;
+==> frontend/src/pages/SearchPage.jsx <==
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { SearchService, DocumentService } from '../api/apiServices';
+
+const SearchPage = () => {
+    const [mode, setMode] = useState('text'); // 'text' | 'meta'
+    const [query, setQuery] = useState('');
+    const [userId, setUserId] = useState('');
+    const [results, setResults] = useState([]);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState(null);
+
+    const handleSearch = async (e) => {
+        e.preventDefault();
+        if (!query.trim()) return;
+
+        try {
+            setLoading(true);
+            setError(null);
+            if (mode === 'text') {
+                const res = await SearchService.search(query, userId.trim() || null);
+                setResults(res.data);
+            } else {
+                const res = await DocumentService.searchByMetadata(query);
+                setResults(res.data);
+            }
+        } catch (err) {
+            setError(err.response?.data?.message || err.message);
+            setResults([]);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const formatJsonProperties = (propsString) => {
+        if (!propsString) return null;
+        try {
+            const parsed = typeof propsString === 'string' ? JSON.parse(propsString) : propsString;
+            return JSON.stringify(parsed, null, 2);
+        } catch {
+            return propsString;
+        }
+    };
+
+    return (
+        <div className="page">
+            <h1>Пошук по базі знань</h1>
+
+            <div className="tabs">
+                <button
+                    className={mode === 'text' ? 'active' : ''}
+                    onClick={() => { setMode('text'); setResults([]); setQuery(''); }}
+                >
+                    Пошук по тексту (Blocks)
+                </button>
+                <button
+                    className={mode === 'meta' ? 'active' : ''}
+                    onClick={() => { setMode('meta'); setResults([]); setQuery('{"status": "published"}'); }}
+                >
+                    Пошук за JSON-метаданими
+                </button>
+            </div>
+
+            <form onSubmit={handleSearch} className="form-row">
+                <input
+                    type="text"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={mode === 'text' ? 'Введіть ключові слова...' : '{"status": "published"}'}
+                />
+                {mode === 'text' && (
+                    <input
+                        type="text"
+                        value={userId}
+                        onChange={(e) => setUserId(e.target.value)}
+                        placeholder="User UUID (необов'язково)"
+                    />
+                )}
+                <button type="submit" disabled={loading}>
+                    {loading ? 'Пошук...' : 'Знайти'}
+                </button>
+            </form>
+
+            {error && <div className="error">Помилка: {error}</div>}
+
+            <div className="results">
+                {results.length === 0 && !loading && <p className="muted">Результатів немає</p>}
+                {mode === 'text' ? (
+                    results.map((block) => (
+                        <div key={block.blockId} className="card">
+                            <div className="card-header">
+                                <span>
+                                    Блок #{block.blockId} <small className="muted">({block.blockType})</small>
+                                </span>
+                                <Link to={`/documents/${block.documentId}`}>
+                                    Відкрити документ #{block.documentId} →
+                                </Link>
+                            </div>
+                            <p>{block.content}</p>
+                        </div>
+                    ))
+                ) : (
+                    results.map((doc) => (
+                        <div key={doc.documentId} className="card">
+                            <div className="card-header">
+                                <strong>{doc.title || `Документ #${doc.documentId}`}</strong>
+                                <Link to={`/documents/${doc.documentId}`}>Відкрити →</Link>
+                            </div>
+                            <div className="muted" style={{ fontSize: '13px', marginBottom: '8px' }}>
+                                Категорія ID: {doc.categoryId ?? '—'} | Автор: {doc.authorId ?? '—'}
+                            </div>
+                            {doc.properties && <pre>{formatJsonProperties(doc.properties)}</pre>}
+                        </div>
+                    ))
+                )}
+            </div>
+        </div>
+    );
+};
+
+export default SearchPage;
+==> frontend/src/pages/UsersPage.jsx <==
+import React, { useState } from 'react';
+import { UserService } from '../api/apiServices';
+
+const UsersPage = () => {
+    const [uuid, setUuid] = useState('');
+    const [email, setEmail] = useState('');
+    const [user, setUser] = useState(null);
+    const [error, setError] = useState(null);
+
+    const handleSearchById = async (e) => {
+        e.preventDefault();
+        if (!uuid.trim()) return;
+        try {
+            setError(null);
+            const res = await UserService.getUser(uuid.trim());
+            setUser(res.data);
+        } catch (err) {
+            setUser(null);
+            setError(err.response?.data?.message || 'Користувача не знайдено');
+        }
+    };
+
+    const handleSearchByEmail = async (e) => {
+        e.preventDefault();
+        if (!email.trim()) return;
+        try {
+            setError(null);
+            const res = await UserService.getUserByEmail(email.trim());
+            setUser(res.data);
+        } catch (err) {
+            setUser(null);
+            setError(err.response?.data?.message || 'Користувача не знайдено');
+        }
+    };
+
+    return (
+        <div className="page">
+            <h1>Користувачі</h1>
+
+            <div className="grid-2">
+                <form onSubmit={handleSearchById} className="card">
+                    <h3>Пошук за UUID</h3>
+                    <div className="form-row">
+                        <input
+                            type="text"
+                            value={uuid}
+                            onChange={(e) => setUuid(e.target.value)}
+                            placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                        />
+                        <button type="submit">Знайти</button>
+                    </div>
+                </form>
+
+                <form onSubmit={handleSearchByEmail} className="card">
+                    <h3>Пошук за Email</h3>
+                    <div className="form-row">
+                        <input
+                            type="email"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            placeholder="user@example.com"
+                        />
+                        <button type="submit">Знайти</button>
+                    </div>
+                </form>
+            </div>
+
+            {error && <div className="error">{error}</div>}
+
+            {user && (
+                <div className="card">
+                    <h3>Профіль користувача</h3>
+                    <table>
+                        <tbody>
+                        <tr>
+                            <th>UUID</th>
+                            <td><code>{user.userId}</code></td>
+                        </tr>
+                        <tr>
+                            <th>Username</th>
+                            <td>{user.username}</td>
+                        </tr>
+                        <tr>
+                            <th>Email</th>
+                            <td>{user.email}</td>
+                        </tr>
+                        <tr>
+                            <th>Створено</th>
+                            <td>{user.createdAt || '—'}</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            )}
+        </div>
+    );
+};
+
+export default UsersPage;
+==> frontend/vite.config.js <==
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+
+export default defineConfig({
+  plugins: [react()],
+  envPrefix: 'API_',
+});
