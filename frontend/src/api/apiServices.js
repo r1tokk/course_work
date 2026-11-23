@@ -50,3 +50,11 @@ export const BenchmarkService = {
     runAll: (iterations = 5, includeExplain = true) =>
         apiClient.get('/benchmarks/run-all', { params: { iterations, includeExplain } }),
 };
+
+export const AuthService = {
+    login: (identifier, password) =>
+        apiClient.post('/auth/login', { identifier, password }),
+    register: (username, email, password) =>
+        apiClient.post('/auth/register', { username, email, password }),
+    me: () => apiClient.get('/auth/me'),
+};

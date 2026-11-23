@@ -85,6 +85,10 @@ const UsersPage = () => {
                             <td>{user.email}</td>
                         </tr>
                         <tr>
+                            <th>Група</th>
+                            <td><span className="badge">{user.userGroup}</span></td>
+                        </tr>
+                        <tr>
                             <th>Створено</th>
                             <td>{user.createdAt || '—'}</td>
                         </tr>
