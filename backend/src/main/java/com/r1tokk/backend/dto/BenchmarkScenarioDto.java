@@ -14,4 +14,6 @@ public class BenchmarkScenarioDto {
     private String description;
     private String tableName;
     private String sqlTemplate;
+    private String indexName;
+    private String indexType;
 }

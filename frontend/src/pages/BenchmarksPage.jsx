@@ -37,6 +37,10 @@ const BenchmarksPage = () => {
 
     const formatLocalDateTime = (dt) => (dt && dt.length === 16 ? `${dt}:00` : dt);
 
+    const formatMs = (value) => (value == null ? '—' : `${value} мс`);
+
+    const formatSpeedup = (factor) => (factor == null ? '—' : `${factor}x`);
+
     const buildParams = (scenarioName, useCustomParams) => {
         const params = {
             iterations: Number(iterations) || 5,
@@ -80,6 +84,7 @@ const BenchmarksPage = () => {
             setRunningScenario(scenarioName);
             setError(null);
             const params = buildParams(scenarioName, useCustomParams);
+            // Single API call returns both withIndex and withoutIndex phases
             const res = await BenchmarkService.runScenario(scenarioName, params);
             upsertResult(res.data);
         } catch (err) {
@@ -99,6 +104,7 @@ const BenchmarksPage = () => {
         try {
             setLoadingAll(true);
             setError(null);
+            // Single API call returns both phases for all scenarios
             const res = await BenchmarkService.runAll(Number(iterations) || 5, includeExplain);
             setResults(res.data);
         } catch (err) {
@@ -113,6 +119,61 @@ const BenchmarksPage = () => {
             ...prev,
             [scenarioName]: !prev[scenarioName],
         }));
+    };
+
+    const renderPhaseColumn = (title, phase, showExplain) => {
+        if (!phase) {
+            return (
+                <div className="block-item">
+                    <h4>{title}</h4>
+                    <p className="muted">Дані відсутні</p>
+                </div>
+            );
+        }
+
+        return (
+            <div className="block-item">
+                <div className="card-header">
+                    <strong>{title}</strong>
+                    <span className="badge">Рядків: {phase.rowsMatched}</span>
+                </div>
+
+                <table>
+                    <tbody>
+                    <tr>
+                        <th>Java Min / Avg / Max</th>
+                        <td>
+                            {phase.minTimeMs} / <strong>{phase.avgTimeMs}</strong> / {phase.maxTimeMs} мс
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Java Total</th>
+                        <td>{formatMs(phase.totalTimeMs)}</td>
+                    </tr>
+                    <tr>
+                        <th>PG Planning</th>
+                        <td>{formatMs(phase.dbPlanningTimeMs)}</td>
+                    </tr>
+                    <tr>
+                        <th>PG Execution</th>
+                        <td><strong>{formatMs(phase.dbExecutionTimeMs)}</strong></td>
+                    </tr>
+                    </tbody>
+                </table>
+
+                {phase.runsMs && phase.runsMs.length > 0 && (
+                    <p className="muted" style={{ fontSize: '12px', marginBottom: 0 }}>
+                        <strong>Прогони (мс):</strong> {phase.runsMs.join(' • ')}
+                    </p>
+                )}
+
+                {showExplain && phase.explainPlan && phase.explainPlan.length > 0 && (
+                    <pre style={{ marginTop: '10px', fontSize: '12px' }}>
+                        {phase.explainPlan.join('\n')}
+                    </pre>
+                )}
+            </div>
+        );
     };
 
     const isBusy = loadingAll || runningScenario !== null;
@@ -159,6 +220,10 @@ const BenchmarksPage = () => {
                         {loadingAll ? 'Виконання всіх сценаріїв...' : 'Запустити всі сценарії'}
                     </button>
                 </div>
+
+                <p className="muted" style={{ fontSize: '13px', marginBottom: 0 }}>
+                    Кожен запуск за один запит тестує виконання з індексом та без індексу (через відкат транзакції), залишаючи БД у стані за замовчуванням.
+                </p>
             </section>
 
             {/* Запуск конкретного сценарію з власними параметрами */}
@@ -247,6 +312,7 @@ const BenchmarksPage = () => {
                         <tr>
                             <th>Сценарій</th>
                             <th>Таблиця</th>
+                            <th>Індекс</th>
                             <th>Опис</th>
                             <th>Дія</th>
                         </tr>
@@ -256,6 +322,12 @@ const BenchmarksPage = () => {
                             <tr key={s.scenario}>
                                 <td><code>{s.scenario}</code></td>
                                 <td><span className="badge">{s.tableName}</span></td>
+                                <td>
+                                    <code>{s.indexName || '—'}</code>
+                                    {s.indexType && (
+                                        <div className="muted" style={{ fontSize: '12px' }}>{s.indexType}</div>
+                                    )}
+                                </td>
                                 <td>{s.description}</td>
                                 <td>
                                     <button
@@ -273,20 +345,18 @@ const BenchmarksPage = () => {
                 )}
             </section>
 
-            {/* Зведена таблиця результатів */}
+            {/* Зведена порівняльна таблиця результатів (Без індексу vs З індексом) */}
             {results.length > 0 && (
                 <section className="card">
-                    <h3>Зведені результати замірів</h3>
+                    <h3>Зведене порівняння: Без індексу vs З індексом</h3>
                     <table>
                         <thead>
                         <tr>
                             <th>Сценарій</th>
-                            <th>Рядків</th>
-                            <th>Min (мс)</th>
-                            <th>Avg (мс)</th>
-                            <th>Max (мс)</th>
-                            <th>PG Plan (мс)</th>
-                            <th>PG Exec (мс)</th>
+                            <th>Розмір індексу</th>
+                            <th>Без індексу (Avg / PG)</th>
+                            <th>З індексом (Avg / PG)</th>
+                            <th>Прискорення (Java / PG)</th>
                         </tr>
                         </thead>
                         <tbody>
@@ -294,14 +364,35 @@ const BenchmarksPage = () => {
                             <tr key={r.scenario}>
                                 <td>
                                     <strong>{r.scenario}</strong>
-                                    <div className="muted" style={{ fontSize: '12px' }}>{r.tableName}</div>
+                                    <div className="muted" style={{ fontSize: '12px' }}>
+                                        {r.tableName} • {r.indexType}
+                                    </div>
                                 </td>
-                                <td>{r.rowsMatched}</td>
-                                <td>{r.minTimeMs}</td>
-                                <td><strong>{r.avgTimeMs}</strong></td>
-                                <td>{r.maxTimeMs}</td>
-                                <td>{r.dbPlanningTimeMs ?? '—'}</td>
-                                <td><strong>{r.dbExecutionTimeMs ?? '—'}</strong></td>
+                                <td>
+                                    <strong>{r.indexSizePretty || '—'}</strong>
+                                    {r.tableSizePretty && (
+                                        <div className="muted" style={{ fontSize: '12px' }}>
+                                            Таблиця: {r.tableSizePretty}
+                                        </div>
+                                    )}
+                                </td>
+                                <td>
+                                    <div>Avg: {formatMs(r.withoutIndex?.avgTimeMs)}</div>
+                                    <div className="muted" style={{ fontSize: '12px' }}>
+                                        PG: {formatMs(r.withoutIndex?.dbExecutionTimeMs)}
+                                    </div>
+                                </td>
+                                <td>
+                                    <div><strong>Avg: {formatMs(r.withIndex?.avgTimeMs)}</strong></div>
+                                    <div className="muted" style={{ fontSize: '12px' }}>
+                                        PG: <strong>{formatMs(r.withIndex?.dbExecutionTimeMs)}</strong>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span className="badge">
+                                        {formatSpeedup(r.avgSpeedupFactor)} / PG: {formatSpeedup(r.dbSpeedupFactor)}
+                                    </span>
+                                </td>
                             </tr>
                         ))}
                         </tbody>
@@ -309,45 +400,47 @@ const BenchmarksPage = () => {
                 </section>
             )}
 
-            {/* Деталі по кожному виконаному сценарію + EXPLAIN ANALYZE */}
-            {results.map((r) => (
-                <section key={r.scenario} className="card">
-                    <div className="card-header">
-                        <div>
-                            <strong>{r.scenario}</strong>{' '}
-                            <span className="badge">{r.tableName}</span>
+            {/* Деталі по кожному виконаному сценарію: обидва результати поруч */}
+            {results.map((r) => {
+                const hasExplain =
+                    (r.withIndex?.explainPlan && r.withIndex.explainPlan.length > 0) ||
+                    (r.withoutIndex?.explainPlan && r.withoutIndex.explainPlan.length > 0);
+                const isPlanExpanded = Boolean(expandedPlans[r.scenario]);
+
+                return (
+                    <section key={r.scenario} className="card">
+                        <div className="card-header">
+                            <div>
+                                <strong>{r.scenario}</strong>{' '}
+                                <span className="badge">{r.tableName}</span>{' '}
+                                <span className="badge">{r.indexName} ({r.indexSizePretty || '—'})</span>
+                            </div>
+                            <span className="muted" style={{ fontSize: '13px' }}>
+                                Ітерацій: {r.iterations} | Прискорення PG: <strong>{formatSpeedup(r.dbSpeedupFactor)}</strong> |{' '}
+                                {r.restoredToDefaultState ? 'Індекс відновлено' : 'Увага: перевірте індекс'}
+                            </span>
                         </div>
-                        <span className="muted" style={{ fontSize: '13px' }}>
-                            Ітерацій: {r.iterations} | Знайдено рядків: {r.rowsMatched} | Avg: {r.avgTimeMs} мс
-                        </span>
-                    </div>
 
-                    <p className="muted" style={{ marginTop: 0 }}>{r.description}</p>
-                    <pre>{r.sql}</pre>
+                        <p className="muted" style={{ marginTop: 0 }}>{r.description}</p>
+                        <pre>{r.sql}</pre>
 
-                    {r.runsMs && r.runsMs.length > 0 && (
-                        <p style={{ fontSize: '13px' }}>
-                            <strong>Прогони (мс):</strong> {r.runsMs.join(' • ')}
-                        </p>
-                    )}
-
-                    {r.explainPlan && r.explainPlan.length > 0 && (
-                        <div>
-                            <button
-                                type="button"
-                                onClick={() => togglePlan(r.scenario)}
-                            >
-                                {expandedPlans[r.scenario]
-                                    ? 'Сховати EXPLAIN (ANALYZE, BUFFERS)'
-                                    : 'Показати EXPLAIN (ANALYZE, BUFFERS)'}
-                            </button>
-                            {expandedPlans[r.scenario] && (
-                                <pre style={{ marginTop: '10px' }}>{r.explainPlan.join('\n')}</pre>
-                            )}
+                        <div className="grid-2">
+                            {renderPhaseColumn('Без індексу (Rollback)', r.withoutIndex, isPlanExpanded)}
+                            {renderPhaseColumn('З індексом (Default)', r.withIndex, isPlanExpanded)}
                         </div>
-                    )}
-                </section>
-            ))}
+
+                        {hasExplain && (
+                            <div style={{ marginTop: '8px' }}>
+                                <button type="button" onClick={() => togglePlan(r.scenario)}>
+                                    {isPlanExpanded
+                                        ? 'Сховати EXPLAIN (ANALYZE, BUFFERS) для обох фаз'
+                                        : 'Показати EXPLAIN (ANALYZE, BUFFERS) для обох фаз'}
+                                </button>
+                            </div>
+                        )}
+                    </section>
+                );
+            })}
         </div>
     );
 };

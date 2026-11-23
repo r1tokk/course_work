@@ -1,13 +1,18 @@
 package com.r1tokk.backend.services;
 
+import com.r1tokk.backend.dto.BenchmarkPhaseResultDto;
 import com.r1tokk.backend.dto.BenchmarkResultDto;
 import com.r1tokk.backend.dto.BenchmarkScenario;
 import com.r1tokk.backend.dto.BenchmarkScenarioDto;
+import com.r1tokk.backend.dto.IndexInfoDto;
+import com.r1tokk.backend.dto.ManagedIndex;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.ResultSetExtractor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StopWatch;
 
 import java.sql.Timestamp;
@@ -15,6 +20,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -23,6 +29,10 @@ import java.util.regex.Pattern;
 public class BenchmarkService {
 
     private final JdbcTemplate jdbcTemplate;
+    private final IndexManagementService indexManagementService;
+    private final PlatformTransactionManager transactionManager;
+
+    private final ReentrantLock benchmarkLock = new ReentrantLock();
 
     private static final Pattern PLANNING_TIME_PATTERN = Pattern.compile("Planning Time:\\s+([0-9.]+)\\s+ms");
     private static final Pattern EXECUTION_TIME_PATTERN = Pattern.compile("Execution Time:\\s+([0-9.]+)\\s+ms");
@@ -34,11 +44,12 @@ public class BenchmarkService {
                         .description(s.getDescription())
                         .tableName(s.getTableName())
                         .sqlTemplate(s.getSqlTemplate())
+                        .indexName(s.getManagedIndex().getIndexName())
+                        .indexType(s.getManagedIndex().getIndexType())
                         .build())
                 .toList();
     }
 
-    @Transactional(readOnly = true)
     public BenchmarkResultDto runScenario(
             BenchmarkScenario scenario,
             int iterations,
@@ -55,32 +66,32 @@ public class BenchmarkService {
         return switch (scenario) {
             case COMPOSITE_BTREE -> {
                 int targetDocId = documentId != null ? documentId : 100;
-                yield executeBenchmark(scenario, safeIterations, includeExplain, false, targetDocId);
+                yield executeComparison(scenario, safeIterations, includeExplain, false, targetDocId);
             }
             case HASH_EXACT_MATCH -> {
                 String term = (searchTerm != null && !searchTerm.isBlank()) ? searchTerm : "PostgreSQL";
-                yield executeBenchmark(scenario, safeIterations, includeExplain, true, term);
+                yield executeComparison(scenario, safeIterations, includeExplain, true, term);
             }
             case GIN_FTS -> {
                 String rawQuery = (ftsQuery != null && !ftsQuery.isBlank()) ? ftsQuery : "курсова & бази";
                 String formatted = formatTsQuery(rawQuery);
-                yield executeBenchmark(scenario, safeIterations, includeExplain, false, formatted);
+                yield executeComparison(scenario, safeIterations, includeExplain, false, formatted);
             }
             case LIKE_FTS_BASELINE -> {
                 String raw = (ftsQuery != null && !ftsQuery.isBlank()) ? ftsQuery : "курсова";
                 String pattern = raw.contains("%") ? raw : "%" + raw + "%";
-                yield executeBenchmark(scenario, safeIterations, includeExplain, false, pattern);
+                yield executeComparison(scenario, safeIterations, includeExplain, false, pattern);
             }
             case GIN_JSONB -> {
                 String json = (jsonFilter != null && !jsonFilter.isBlank())
                         ? jsonFilter
                         : "{\"status\": \"published\"}";
-                yield executeBenchmark(scenario, safeIterations, includeExplain, false, json);
+                yield executeComparison(scenario, safeIterations, includeExplain, false, json);
             }
             case BRIN_TIME_RANGE -> {
                 LocalDateTime from = start != null ? start : LocalDateTime.of(2026, 1, 1, 0, 0, 0);
                 LocalDateTime to = end != null ? end : LocalDateTime.of(2026, 1, 7, 0, 0, 0);
-                yield executeBenchmark(
+                yield executeComparison(
                         scenario,
                         safeIterations,
                         includeExplain,
@@ -91,12 +102,11 @@ public class BenchmarkService {
             }
             case PARTIAL_PDF -> {
                 int pdfDocId = documentId != null ? documentId : 21;
-                yield executeBenchmark(scenario, safeIterations, includeExplain, false, pdfDocId);
+                yield executeComparison(scenario, safeIterations, includeExplain, false, pdfDocId);
             }
         };
     }
 
-    @Transactional(readOnly = true)
     public List<BenchmarkResultDto> runAllScenarios(int iterations, boolean includeExplain) {
         List<BenchmarkResultDto> results = new ArrayList<>();
         for (BenchmarkScenario scenario : BenchmarkScenario.values()) {
@@ -105,15 +115,84 @@ public class BenchmarkService {
         return results;
     }
 
-    private BenchmarkResultDto executeBenchmark(
+    private BenchmarkResultDto executeComparison(
             BenchmarkScenario scenario,
             int iterations,
             boolean includeExplain,
             boolean isScalarCountQuery,
             Object... args
     ) {
+        ManagedIndex managedIndex = scenario.getManagedIndex();
+
+        benchmarkLock.lock();
+        try {
+            indexManagementService.ensureIndexExists(managedIndex);
+
+            IndexInfoDto indexInfo = indexManagementService.getIndexStatus(managedIndex);
+            TransactionTemplate readOnlyTx = new TransactionTemplate(transactionManager);
+            readOnlyTx.setReadOnly(true);
+            readOnlyTx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+
+            BenchmarkPhaseResultDto withIndexResult = readOnlyTx.execute(status ->
+                    runTimedPhase(scenario, true, iterations, includeExplain, isScalarCountQuery, args)
+            );
+
+            TransactionTemplate rollbackTx = new TransactionTemplate(transactionManager);
+            rollbackTx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+
+            BenchmarkPhaseResultDto withoutIndexResult = rollbackTx.execute(status -> {
+                try {
+                    jdbcTemplate.execute("DROP INDEX IF EXISTS " + managedIndex.getIndexName());
+                    return runTimedPhase(scenario, false, iterations, includeExplain, isScalarCountQuery, args);
+                } finally {
+                    status.setRollbackOnly();
+                }
+            });
+
+            boolean restored = indexManagementService.indexExists(managedIndex.getIndexName());
+
+            Double avgSpeedup = calculateSpeedup(
+                    withoutIndexResult != null ? withoutIndexResult.getAvgTimeMs() : null,
+                    withIndexResult != null ? withIndexResult.getAvgTimeMs() : null
+            );
+            Double dbSpeedup = calculateSpeedup(
+                    withoutIndexResult != null ? withoutIndexResult.getDbExecutionTimeMs() : null,
+                    withIndexResult != null ? withIndexResult.getDbExecutionTimeMs() : null
+            );
+
+            return BenchmarkResultDto.builder()
+                    .scenario(scenario)
+                    .description(scenario.getDescription())
+                    .tableName(scenario.getTableName())
+                    .sql(scenario.getSqlTemplate())
+                    .iterations(iterations)
+                    .indexName(managedIndex.getIndexName())
+                    .indexType(managedIndex.getIndexType())
+                    .indexSizeBytes(indexInfo.getIndexSizeBytes())
+                    .indexSizePretty(indexInfo.getIndexSizePretty())
+                    .tableSizePretty(indexInfo.getTableSizePretty())
+                    .withIndex(withIndexResult)
+                    .withoutIndex(withoutIndexResult)
+                    .avgSpeedupFactor(avgSpeedup)
+                    .dbSpeedupFactor(dbSpeedup)
+                    .restoredToDefaultState(restored)
+                    .executedAt(LocalDateTime.now())
+                    .build();
+        } finally {
+            benchmarkLock.unlock();
+        }
+    }
+
+    private BenchmarkPhaseResultDto runTimedPhase(
+            BenchmarkScenario scenario,
+            boolean indexed,
+            int iterations,
+            boolean includeExplain,
+            boolean isScalarCountQuery,
+            Object... args
+    ) {
         String sql = scenario.getSqlTemplate();
-        StopWatch stopWatch = new StopWatch(scenario.name());
+        StopWatch stopWatch = new StopWatch(scenario.name() + (indexed ? "-indexed" : "-unindexed"));
         List<Double> runsMs = new ArrayList<>(iterations);
         long rowsMatched = 0;
 
@@ -145,12 +224,8 @@ public class BenchmarkService {
             dbExecutionMs = extractMetric(explainPlan, EXECUTION_TIME_PATTERN);
         }
 
-        return BenchmarkResultDto.builder()
-                .scenario(scenario)
-                .description(scenario.getDescription())
-                .tableName(scenario.getTableName())
-                .sql(sql)
-                .iterations(iterations)
+        return BenchmarkPhaseResultDto.builder()
+                .indexed(indexed)
                 .rowsMatched(rowsMatched)
                 .minTimeMs(minMs)
                 .maxTimeMs(maxMs)
@@ -160,7 +235,6 @@ public class BenchmarkService {
                 .dbPlanningTimeMs(dbPlanningMs)
                 .dbExecutionTimeMs(dbExecutionMs)
                 .explainPlan(explainPlan)
-                .executedAt(LocalDateTime.now())
                 .build();
     }
 
@@ -196,6 +270,13 @@ public class BenchmarkService {
             }
         }
         return null;
+    }
+
+    private Double calculateSpeedup(Double withoutIndexMs, Double withIndexMs) {
+        if (withoutIndexMs == null || withIndexMs == null || withIndexMs <= 0.0) {
+            return null;
+        }
+        return Math.round((withoutIndexMs / withIndexMs) * 100.0) / 100.0;
     }
 
     private double round3(double value) {
