@@ -42,3 +42,24 @@ export const CategoryService = {
     getChildren: (id) => apiClient.get(`/categories/${id}/children`),
     getSubTree: (lquery) => apiClient.get('/categories/tree', { params: { lquery } }),
 };
+
+export const BenchmarkService = {
+    getScenarios: () => apiClient.get('/benchmarks/scenarios'),
+    runScenario: (scenario, params = {}) =>
+        apiClient.get(`/benchmarks/run/${scenario}`, { params }),
+    runAll: (paramsOrIterations = 5, includeExplain = true) => {
+        const params =
+            typeof paramsOrIterations === 'object' && paramsOrIterations !== null
+                ? paramsOrIterations
+                : { iterations: paramsOrIterations, includeExplain };
+        return apiClient.get('/benchmarks/run-all', { params });
+    },
+};
+
+export const AuthService = {
+    login: (identifier, password) =>
+        apiClient.post('/auth/login', { identifier, password }),
+    register: (username, email, password) =>
+        apiClient.post('/auth/register', { username, email, password }),
+    me: () => apiClient.get('/auth/me'),
+};

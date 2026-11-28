@@ -13,7 +13,4 @@ public interface DocumentRepo extends JpaRepository<DocumentEntity, Integer> {
 
     @Query(nativeQuery = true, value = "SELECT * FROM documents WHERE properties @> cast(:jsonFragment as jsonb)")
     List<DocumentEntity> findByJsonProperties(@Param("jsonFragment") String jsonFragment);
-
-    @Query(nativeQuery = true, value = "SELECT * FROM documents WHERE properties ? :keyName")
-    List<DocumentEntity> findByJsonKeyExists(@Param("keyName") String keyName);
 }

@@ -28,7 +28,11 @@ public class DocumentController {
 
     @GetMapping("/search-meta")
     public ResponseEntity<List<DocumentEntity>> searchByMetadata(@RequestParam String json) {
-        // Example: /api/v1/documents/search-meta?json={"status": "published"}
         return ResponseEntity.ok(documentService.searchDocumentsByJsonMetadata(json));
+    }
+
+    @GetMapping("/search-key")
+    public ResponseEntity<List<DocumentEntity>> searchByKey(@RequestParam String key) {
+        return ResponseEntity.ok(documentService.searchDocumentsByJsonKey(key));
     }
 }

@@ -70,7 +70,30 @@ const UsersPage = () => {
             {user && (
                 <div className="card">
                     <h3>Профіль користувача</h3>
-                    <pre>{JSON.stringify(user, null, 2)}</pre>
+                    <table>
+                        <tbody>
+                        <tr>
+                            <th>UUID</th>
+                            <td><code>{user.userId}</code></td>
+                        </tr>
+                        <tr>
+                            <th>Username</th>
+                            <td>{user.username}</td>
+                        </tr>
+                        <tr>
+                            <th>Email</th>
+                            <td>{user.email}</td>
+                        </tr>
+                        <tr>
+                            <th>Група</th>
+                            <td><span className="badge">{user.userGroup}</span></td>
+                        </tr>
+                        <tr>
+                            <th>Створено</th>
+                            <td>{user.createdAt || '—'}</td>
+                        </tr>
+                        </tbody>
+                    </table>
                 </div>
             )}
         </div>

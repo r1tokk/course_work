@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { SearchService, DocumentService } from '../api/apiServices';
 
 const SearchPage = () => {
-    const [mode, setMode] = useState('text');
+    const [mode, setMode] = useState('text'); // 'text' | 'meta'
     const [query, setQuery] = useState('');
     const [userId, setUserId] = useState('');
     const [results, setResults] = useState([]);
@@ -29,6 +29,16 @@ const SearchPage = () => {
             setResults([]);
         } finally {
             setLoading(false);
+        }
+    };
+
+    const formatJsonProperties = (propsString) => {
+        if (!propsString) return null;
+        try {
+            const parsed = typeof propsString === 'string' ? JSON.parse(propsString) : propsString;
+            return JSON.stringify(parsed, null, 2);
+        } catch {
+            return propsString;
         }
     };
 
@@ -77,11 +87,13 @@ const SearchPage = () => {
                 {results.length === 0 && !loading && <p className="muted">Результатів немає</p>}
                 {mode === 'text' ? (
                     results.map((block) => (
-                        <div key={block.id} className="card">
+                        <div key={block.blockId} className="card">
                             <div className="card-header">
-                                <span>Блок #{block.id}</span>
-                                <Link to={`/documents/${block.documentId || block.document?.id}`}>
-                                    Відкрити документ →
+                                <span>
+                                    Блок #{block.blockId} <small className="muted">({block.blockType})</small>
+                                </span>
+                                <Link to={`/documents/${block.documentId}`}>
+                                    Відкрити документ #{block.documentId} →
                                 </Link>
                             </div>
                             <p>{block.content}</p>
@@ -89,12 +101,15 @@ const SearchPage = () => {
                     ))
                 ) : (
                     results.map((doc) => (
-                        <div key={doc.id} className="card">
+                        <div key={doc.documentId} className="card">
                             <div className="card-header">
-                                <strong>{doc.title || `Документ #${doc.id}`}</strong>
-                                <Link to={`/documents/${doc.id}`}>Відкрити →</Link>
+                                <strong>{doc.title || `Документ #${doc.documentId}`}</strong>
+                                <Link to={`/documents/${doc.documentId}`}>Відкрити →</Link>
                             </div>
-                            {doc.metadata && <pre>{JSON.stringify(doc.metadata, null, 2)}</pre>}
+                            <div className="muted" style={{ fontSize: '13px', marginBottom: '8px' }}>
+                                Категорія ID: {doc.categoryId ?? '—'} | Автор: {doc.authorId ?? '—'}
+                            </div>
+                            {doc.properties && <pre>{formatJsonProperties(doc.properties)}</pre>}
                         </div>
                     ))
                 )}
