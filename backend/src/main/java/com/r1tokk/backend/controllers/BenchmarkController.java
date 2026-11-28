@@ -1,5 +1,6 @@
 package com.r1tokk.backend.controllers;
 
+import com.r1tokk.backend.dto.BenchmarkMode;
 import com.r1tokk.backend.dto.BenchmarkResultDto;
 import com.r1tokk.backend.dto.BenchmarkScenario;
 import com.r1tokk.backend.dto.BenchmarkScenarioDto;
@@ -24,10 +25,12 @@ public class BenchmarkController {
         return benchmarkService.getAvailableScenarios();
     }
 
-    @GetMapping("/run/{scenario}")
+    @RequestMapping(value = "/run/{scenario}", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseEntity<BenchmarkResultDto> runScenario(
             @PathVariable BenchmarkScenario scenario,
             @RequestParam(defaultValue = "5") int iterations,
+            @RequestParam(defaultValue = "500") int writeRows,
+            @RequestParam(defaultValue = "BOTH") BenchmarkMode mode,
             @RequestParam(defaultValue = "true") boolean includeExplain,
             @RequestParam(required = false) Integer documentId,
             @RequestParam(required = false) String searchTerm,
@@ -37,17 +40,19 @@ public class BenchmarkController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime end
     ) {
         BenchmarkResultDto result = benchmarkService.runScenario(
-                scenario, iterations, includeExplain,
+                scenario, iterations, writeRows, mode, includeExplain,
                 documentId, searchTerm, ftsQuery, jsonFilter, start, end
         );
         return ResponseEntity.ok(result);
     }
 
-    @GetMapping("/run-all")
+    @RequestMapping(value = "/run-all", method = {RequestMethod.GET, RequestMethod.POST})
     public List<BenchmarkResultDto> runAll(
             @RequestParam(defaultValue = "5") int iterations,
+            @RequestParam(defaultValue = "500") int writeRows,
+            @RequestParam(defaultValue = "BOTH") BenchmarkMode mode,
             @RequestParam(defaultValue = "true") boolean includeExplain
     ) {
-        return benchmarkService.runAllScenarios(iterations, includeExplain);
+        return benchmarkService.runAllScenarios(iterations, writeRows, mode, includeExplain);
     }
 }

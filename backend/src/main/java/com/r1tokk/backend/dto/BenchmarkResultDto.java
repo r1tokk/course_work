@@ -14,9 +14,15 @@ import java.time.LocalDateTime;
 public class BenchmarkResultDto {
     private BenchmarkScenario scenario;
     private String description;
+    private String writeDescription;
     private String tableName;
+    private BenchmarkMode mode;
+
     private String sql;
+    private String readSql;
+    private String writeSql;
     private int iterations;
+    private int writeRows;
 
     private String indexName;
     private String indexType;
@@ -24,11 +30,21 @@ public class BenchmarkResultDto {
     private String indexSizePretty;
     private String tableSizePretty;
 
+    private BenchmarkOperationResultDto readTest;
+    private BenchmarkOperationResultDto writeTest;
+
     private BenchmarkPhaseResultDto withIndex;
     private BenchmarkPhaseResultDto withoutIndex;
-
     private Double avgSpeedupFactor;
     private Double dbSpeedupFactor;
+
+    private BenchmarkPhaseResultDto writeWithIndex;
+    private BenchmarkPhaseResultDto writeWithoutIndex;
+    private Double writeAvgSlowdownFactor;
+    private Double writeDbSlowdownFactor;
+    private Double writeAvgOverheadPercent;
+    private Double writeDbOverheadPercent;
+
     private boolean restoredToDefaultState;
 
     private LocalDateTime executedAt;

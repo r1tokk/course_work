@@ -1,10 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { BenchmarkService } from '../api/apiServices';
 
 const BenchmarksPage = () => {
     const [scenarios, setScenarios] = useState([]);
     const [selectedScenario, setSelectedScenario] = useState('COMPOSITE_BTREE');
     const [iterations, setIterations] = useState(5);
+    const [writeRows, setWriteRows] = useState(500);
+    const [mode, setMode] = useState('BOTH');
     const [includeExplain, setIncludeExplain] = useState(true);
 
     const [documentId, setDocumentId] = useState('');
@@ -39,11 +41,54 @@ const BenchmarksPage = () => {
 
     const formatMs = (value) => (value == null ? '—' : `${value} мс`);
 
-    const formatSpeedup = (factor) => (factor == null ? '—' : `${factor}x`);
+    const formatFactor = (factor) => (factor == null ? '—' : `${factor}x`);
+
+    const formatOverhead = (percent) => {
+        if (percent == null) return '—';
+        const sign = percent > 0 ? '+' : '';
+        return `${sign}${percent}%`;
+    };
+
+    const getReadResult = (r) => {
+        if (r.readTest) return r.readTest;
+        if (r.withIndex || r.withoutIndex) {
+            return {
+                operationType: 'READ',
+                description: r.description,
+                sql: r.readSql || r.sql,
+                withoutIndex: r.withoutIndex,
+                withIndex: r.withIndex,
+                avgSpeedupFactor: r.avgSpeedupFactor,
+                dbSpeedupFactor: r.dbSpeedupFactor,
+            };
+        }
+        return null;
+    };
+
+    const getWriteResult = (r) => {
+        if (r.writeTest) return r.writeTest;
+        if (r.writeWithIndex || r.writeWithoutIndex) {
+            return {
+                operationType: 'WRITE',
+                description: r.writeDescription,
+                sql: r.writeSql,
+                writeRows: r.writeRows,
+                withoutIndex: r.writeWithoutIndex,
+                withIndex: r.writeWithIndex,
+                avgSlowdownFactor: r.writeAvgSlowdownFactor,
+                dbSlowdownFactor: r.writeDbSlowdownFactor,
+                avgOverheadPercent: r.writeAvgOverheadPercent,
+                dbOverheadPercent: r.writeDbOverheadPercent,
+            };
+        }
+        return null;
+    };
 
     const buildParams = (scenarioName, useCustomParams) => {
         const params = {
             iterations: Number(iterations) || 5,
+            writeRows: Number(writeRows) || 500,
+            mode,
             includeExplain,
         };
 
@@ -84,7 +129,6 @@ const BenchmarksPage = () => {
             setRunningScenario(scenarioName);
             setError(null);
             const params = buildParams(scenarioName, useCustomParams);
-            // Single API call returns both withIndex and withoutIndex phases
             const res = await BenchmarkService.runScenario(scenarioName, params);
             upsertResult(res.data);
         } catch (err) {
@@ -104,8 +148,12 @@ const BenchmarksPage = () => {
         try {
             setLoadingAll(true);
             setError(null);
-            // Single API call returns both phases for all scenarios
-            const res = await BenchmarkService.runAll(Number(iterations) || 5, includeExplain);
+            const res = await BenchmarkService.runAll({
+                iterations: Number(iterations) || 5,
+                writeRows: Number(writeRows) || 500,
+                mode,
+                includeExplain,
+            });
             setResults(res.data);
         } catch (err) {
             setError(err.response?.data?.message || err.message);
@@ -114,14 +162,14 @@ const BenchmarksPage = () => {
         }
     };
 
-    const togglePlan = (scenarioName) => {
+    const togglePlan = (planKey) => {
         setExpandedPlans((prev) => ({
             ...prev,
-            [scenarioName]: !prev[scenarioName],
+            [planKey]: !prev[planKey],
         }));
     };
 
-    const renderPhaseColumn = (title, phase, showExplain) => {
+    const renderPhaseColumn = (title, phase, showExplain, rowsLabel = 'Рядків') => {
         if (!phase) {
             return (
                 <div className="block-item">
@@ -135,7 +183,7 @@ const BenchmarksPage = () => {
             <div className="block-item">
                 <div className="card-header">
                     <strong>{title}</strong>
-                    <span className="badge">Рядків: {phase.rowsMatched}</span>
+                    <span className="badge">{rowsLabel}: {phase.rowsMatched}</span>
                 </div>
 
                 <table>
@@ -176,11 +224,82 @@ const BenchmarksPage = () => {
         );
     };
 
+    const renderOperationBlock = (scenarioName, opResult, isWrite) => {
+        if (!opResult) return null;
+
+        const planKey = `${scenarioName}:${isWrite ? 'write' : 'read'}`;
+        const isPlanExpanded = Boolean(expandedPlans[planKey]);
+        const hasExplain =
+            (opResult.withIndex?.explainPlan && opResult.withIndex.explainPlan.length > 0) ||
+            (opResult.withoutIndex?.explainPlan && opResult.withoutIndex.explainPlan.length > 0);
+
+        return (
+            <div className="benchmark-section">
+                <div className="card-header" style={{ flexWrap: 'wrap', gap: '8px' }}>
+                    <div>
+                        <span className={`badge ${isWrite ? 'badge-warn' : 'badge-success'}`}>
+                            {isWrite ? 'WRITE (INSERT / UPDATE)' : 'READ (SELECT)'}
+                        </span>{' '}
+                        <strong>{opResult.description}</strong>
+                        {isWrite && opResult.writeRows != null && (
+                            <span className="muted" style={{ fontSize: '13px', marginLeft: '8px' }}>
+                                ({opResult.writeRows} рядків / ітерацію)
+                            </span>
+                        )}
+                    </div>
+
+                    <div className="muted" style={{ fontSize: '13px' }}>
+                        {isWrite ? (
+                            <>
+                                Уповільнення Java: <strong>{formatFactor(opResult.avgSlowdownFactor)}</strong> (
+                                {formatOverhead(opResult.avgOverheadPercent)}) | PG:{' '}
+                                <strong>{formatFactor(opResult.dbSlowdownFactor)}</strong> (
+                                {formatOverhead(opResult.dbOverheadPercent)})
+                            </>
+                        ) : (
+                            <>
+                                Прискорення Java: <strong>{formatFactor(opResult.avgSpeedupFactor)}</strong> | PG:{' '}
+                                <strong>{formatFactor(opResult.dbSpeedupFactor)}</strong>
+                            </>
+                        )}
+                    </div>
+                </div>
+
+                {opResult.sql && <pre>{opResult.sql}</pre>}
+
+                <div className="grid-2">
+                    {renderPhaseColumn(
+                        isWrite ? 'Без індексу (Savepoint + Rollback)' : 'Без індексу (Rollback)',
+                        opResult.withoutIndex,
+                        isPlanExpanded,
+                        isWrite ? 'Змінено рядків' : 'Знайдено рядків'
+                    )}
+                    {renderPhaseColumn(
+                        isWrite ? 'З індексом (Savepoint + Rollback)' : 'З індексом (Default)',
+                        opResult.withIndex,
+                        isPlanExpanded,
+                        isWrite ? 'Змінено рядків' : 'Знайдено рядків'
+                    )}
+                </div>
+
+                {hasExplain && (
+                    <div style={{ marginTop: '8px' }}>
+                        <button type="button" onClick={() => togglePlan(planKey)}>
+                            {isPlanExpanded
+                                ? `Сховати EXPLAIN (ANALYZE, BUFFERS) для ${isWrite ? 'запису' : 'читання'}`
+                                : `Показати EXPLAIN (ANALYZE, BUFFERS) для ${isWrite ? 'запису' : 'читання'}`}
+                        </button>
+                    </div>
+                )}
+            </div>
+        );
+    };
+
     const isBusy = loadingAll || runningScenario !== null;
 
     return (
         <div className="page">
-            <h1>Бенчмаркінг запитів БД</h1>
+            <h1>Бенчмаркінг запитів БД (Читання та Запис)</h1>
 
             {/* Глобальні налаштування запуску */}
             <section className="card">
@@ -195,6 +314,20 @@ const BenchmarksPage = () => {
 
                 <div className="form-row">
                     <label style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        Режим:
+                        <select
+                            value={mode}
+                            onChange={(e) => setMode(e.target.value)}
+                            disabled={isBusy}
+                            style={{ width: '230px', flex: 'none' }}
+                        >
+                            <option value="BOTH">Читання + Запис (Обидва)</option>
+                            <option value="READ">Тільки читання (SELECT)</option>
+                            <option value="WRITE">Тільки запис (INSERT / UPDATE)</option>
+                        </select>
+                    </label>
+
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         Ітерацій (1–50):
                         <input
                             type="number"
@@ -202,7 +335,21 @@ const BenchmarksPage = () => {
                             max="50"
                             value={iterations}
                             onChange={(e) => setIterations(e.target.value)}
-                            style={{ width: '90px', flex: 'none' }}
+                            disabled={isBusy}
+                            style={{ width: '85px', flex: 'none' }}
+                        />
+                    </label>
+
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        Рядків запису (1–5000):
+                        <input
+                            type="number"
+                            min="1"
+                            max="5000"
+                            value={writeRows}
+                            onChange={(e) => setWriteRows(e.target.value)}
+                            disabled={isBusy || mode === 'READ'}
+                            style={{ width: '105px', flex: 'none' }}
                         />
                     </label>
 
@@ -211,9 +358,10 @@ const BenchmarksPage = () => {
                             type="checkbox"
                             checked={includeExplain}
                             onChange={(e) => setIncludeExplain(e.target.checked)}
+                            disabled={isBusy}
                             style={{ flex: 'none' }}
                         />
-                        Включити EXPLAIN (ANALYZE, BUFFERS)
+                        EXPLAIN (ANALYZE, BUFFERS)
                     </label>
 
                     <button type="button" onClick={handleRunAll} disabled={isBusy}>
@@ -222,7 +370,9 @@ const BenchmarksPage = () => {
                 </div>
 
                 <p className="muted" style={{ fontSize: '13px', marginBottom: 0 }}>
-                    Кожен запуск за один запит тестує виконання з індексом та без індексу (через відкат транзакції), залишаючи БД у стані за замовчуванням.
+                    Кожен запуск вимірює продуктивність читання (SELECT) та накладні витрати індексу під час запису
+                    (INSERT / UPDATE) з індексом та без нього. Усі зміни даних та тимчасове видалення індексу
+                    ізольовані через SAVEPOINT і відкат транзакції (ROLLBACK), а значення sequence відновлюються.
                 </p>
             </section>
 
@@ -313,7 +463,7 @@ const BenchmarksPage = () => {
                             <th>Сценарій</th>
                             <th>Таблиця</th>
                             <th>Індекс</th>
-                            <th>Опис</th>
+                            <th>Опис (Читання та Запис)</th>
                             <th>Дія</th>
                         </tr>
                         </thead>
@@ -328,7 +478,14 @@ const BenchmarksPage = () => {
                                         <div className="muted" style={{ fontSize: '12px' }}>{s.indexType}</div>
                                     )}
                                 </td>
-                                <td>{s.description}</td>
+                                <td>
+                                    <div><strong>Читання:</strong> {s.description}</div>
+                                    {s.writeDescription && (
+                                        <div className="muted" style={{ fontSize: '12px', marginTop: '3px' }}>
+                                            <strong>Запис:</strong> {s.writeDescription}
+                                        </div>
+                                    )}
+                                </td>
                                 <td>
                                     <button
                                         type="button"
@@ -345,99 +502,130 @@ const BenchmarksPage = () => {
                 )}
             </section>
 
-            {/* Зведена порівняльна таблиця результатів (Без індексу vs З індексом) */}
+            {/* Зведена порівняльна таблиця результатів (Читання vs Запис) */}
             {results.length > 0 && (
                 <section className="card">
-                    <h3>Зведене порівняння: Без індексу vs З індексом</h3>
+                    <h3>Зведене порівняння: Читання vs Запис (Без індексу → З індексом)</h3>
                     <table>
                         <thead>
                         <tr>
                             <th>Сценарій</th>
                             <th>Розмір індексу</th>
-                            <th>Без індексу (Avg / PG)</th>
-                            <th>З індексом (Avg / PG)</th>
-                            <th>Прискорення (Java / PG)</th>
+                            <th>Читання: Без → З індексом</th>
+                            <th>Прискорення читання</th>
+                            <th>Запис: Без → З індексом</th>
+                            <th>Накладні витрати запису</th>
                         </tr>
                         </thead>
                         <tbody>
-                        {results.map((r) => (
-                            <tr key={r.scenario}>
-                                <td>
-                                    <strong>{r.scenario}</strong>
-                                    <div className="muted" style={{ fontSize: '12px' }}>
-                                        {r.tableName} • {r.indexType}
-                                    </div>
-                                </td>
-                                <td>
-                                    <strong>{r.indexSizePretty || '—'}</strong>
-                                    {r.tableSizePretty && (
+                        {results.map((r) => {
+                            const readRes = getReadResult(r);
+                            const writeRes = getWriteResult(r);
+                            const writeOverhead = writeRes?.dbOverheadPercent ?? writeRes?.avgOverheadPercent;
+                            const isHighWriteOverhead = writeOverhead != null && writeOverhead > 10;
+                            const readSpeedup = readRes?.dbSpeedupFactor ?? readRes?.avgSpeedupFactor;
+                            const isGoodReadSpeedup = readSpeedup != null && readSpeedup >= 1.2;
+
+                            return (
+                                <tr key={r.scenario}>
+                                    <td>
+                                        <strong>{r.scenario}</strong>
                                         <div className="muted" style={{ fontSize: '12px' }}>
-                                            Таблиця: {r.tableSizePretty}
+                                            {r.tableName} • {r.indexType}
                                         </div>
-                                    )}
-                                </td>
-                                <td>
-                                    <div>Avg: {formatMs(r.withoutIndex?.avgTimeMs)}</div>
-                                    <div className="muted" style={{ fontSize: '12px' }}>
-                                        PG: {formatMs(r.withoutIndex?.dbExecutionTimeMs)}
-                                    </div>
-                                </td>
-                                <td>
-                                    <div><strong>Avg: {formatMs(r.withIndex?.avgTimeMs)}</strong></div>
-                                    <div className="muted" style={{ fontSize: '12px' }}>
-                                        PG: <strong>{formatMs(r.withIndex?.dbExecutionTimeMs)}</strong>
-                                    </div>
-                                </td>
-                                <td>
-                                    <span className="badge">
-                                        {formatSpeedup(r.avgSpeedupFactor)} / PG: {formatSpeedup(r.dbSpeedupFactor)}
-                                    </span>
-                                </td>
-                            </tr>
-                        ))}
+                                    </td>
+                                    <td>
+                                        <strong>{r.indexSizePretty || '—'}</strong>
+                                        {r.tableSizePretty && (
+                                            <div className="muted" style={{ fontSize: '12px' }}>
+                                                Таблиця: {r.tableSizePretty}
+                                            </div>
+                                        )}
+                                    </td>
+                                    <td>
+                                        {readRes ? (
+                                            <>
+                                                <div>
+                                                    Avg: {formatMs(readRes.withoutIndex?.avgTimeMs)} →{' '}
+                                                    <strong>{formatMs(readRes.withIndex?.avgTimeMs)}</strong>
+                                                </div>
+                                                <div className="muted" style={{ fontSize: '12px' }}>
+                                                    PG: {formatMs(readRes.withoutIndex?.dbExecutionTimeMs)} →{' '}
+                                                    <strong>{formatMs(readRes.withIndex?.dbExecutionTimeMs)}</strong>
+                                                </div>
+                                            </>
+                                        ) : (
+                                            <span className="muted">—</span>
+                                        )}
+                                    </td>
+                                    <td>
+                                        {readRes ? (
+                                            <span className={`badge ${isGoodReadSpeedup ? 'badge-success' : ''}`}>
+                                                {formatFactor(readRes.avgSpeedupFactor)} / PG:{' '}
+                                                {formatFactor(readRes.dbSpeedupFactor)}
+                                            </span>
+                                        ) : (
+                                            <span className="muted">—</span>
+                                        )}
+                                    </td>
+                                    <td>
+                                        {writeRes ? (
+                                            <>
+                                                <div>
+                                                    Avg: {formatMs(writeRes.withoutIndex?.avgTimeMs)} →{' '}
+                                                    <strong>{formatMs(writeRes.withIndex?.avgTimeMs)}</strong>
+                                                </div>
+                                                <div className="muted" style={{ fontSize: '12px' }}>
+                                                    PG: {formatMs(writeRes.withoutIndex?.dbExecutionTimeMs)} →{' '}
+                                                    <strong>{formatMs(writeRes.withIndex?.dbExecutionTimeMs)}</strong>
+                                                </div>
+                                            </>
+                                        ) : (
+                                            <span className="muted">—</span>
+                                        )}
+                                    </td>
+                                    <td>
+                                        {writeRes ? (
+                                            <span className={`badge ${isHighWriteOverhead ? 'badge-warn' : ''}`}>
+                                                {formatOverhead(writeRes.avgOverheadPercent)} (
+                                                {formatFactor(writeRes.avgSlowdownFactor)}) / PG:{' '}
+                                                {formatOverhead(writeRes.dbOverheadPercent)}
+                                            </span>
+                                        ) : (
+                                            <span className="muted">—</span>
+                                        )}
+                                    </td>
+                                </tr>
+                            );
+                        })}
                         </tbody>
                     </table>
                 </section>
             )}
 
-            {/* Деталі по кожному виконаному сценарію: обидва результати поруч */}
+            {/* Деталі по кожному виконаному сценарію: Читання та Запис */}
             {results.map((r) => {
-                const hasExplain =
-                    (r.withIndex?.explainPlan && r.withIndex.explainPlan.length > 0) ||
-                    (r.withoutIndex?.explainPlan && r.withoutIndex.explainPlan.length > 0);
-                const isPlanExpanded = Boolean(expandedPlans[r.scenario]);
+                const readRes = getReadResult(r);
+                const writeRes = getWriteResult(r);
 
                 return (
                     <section key={r.scenario} className="card">
-                        <div className="card-header">
+                        <div className="card-header" style={{ flexWrap: 'wrap', gap: '8px' }}>
                             <div>
                                 <strong>{r.scenario}</strong>{' '}
                                 <span className="badge">{r.tableName}</span>{' '}
                                 <span className="badge">{r.indexName} ({r.indexSizePretty || '—'})</span>
                             </div>
                             <span className="muted" style={{ fontSize: '13px' }}>
-                                Ітерацій: {r.iterations} | Прискорення PG: <strong>{formatSpeedup(r.dbSpeedupFactor)}</strong> |{' '}
-                                {r.restoredToDefaultState ? 'Індекс відновлено' : 'Увага: перевірте індекс'}
+                                Ітерацій: {r.iterations}
+                                {writeRes && r.writeRows ? ` | Пакет запису: ${r.writeRows} рядків` : ''}
+                                {' | '}
+                                {r.restoredToDefaultState ? 'Індекс і дані відновлено' : 'Увага: перевірте індекс'}
                             </span>
                         </div>
 
-                        <p className="muted" style={{ marginTop: 0 }}>{r.description}</p>
-                        <pre>{r.sql}</pre>
-
-                        <div className="grid-2">
-                            {renderPhaseColumn('Без індексу (Rollback)', r.withoutIndex, isPlanExpanded)}
-                            {renderPhaseColumn('З індексом (Default)', r.withIndex, isPlanExpanded)}
-                        </div>
-
-                        {hasExplain && (
-                            <div style={{ marginTop: '8px' }}>
-                                <button type="button" onClick={() => togglePlan(r.scenario)}>
-                                    {isPlanExpanded
-                                        ? 'Сховати EXPLAIN (ANALYZE, BUFFERS) для обох фаз'
-                                        : 'Показати EXPLAIN (ANALYZE, BUFFERS) для обох фаз'}
-                                </button>
-                            </div>
-                        )}
+                        {renderOperationBlock(r.scenario, readRes, false)}
+                        {renderOperationBlock(r.scenario, writeRes, true)}
                     </section>
                 );
             })}

@@ -47,8 +47,13 @@ export const BenchmarkService = {
     getScenarios: () => apiClient.get('/benchmarks/scenarios'),
     runScenario: (scenario, params = {}) =>
         apiClient.get(`/benchmarks/run/${scenario}`, { params }),
-    runAll: (iterations = 5, includeExplain = true) =>
-        apiClient.get('/benchmarks/run-all', { params: { iterations, includeExplain } }),
+    runAll: (paramsOrIterations = 5, includeExplain = true) => {
+        const params =
+            typeof paramsOrIterations === 'object' && paramsOrIterations !== null
+                ? paramsOrIterations
+                : { iterations: paramsOrIterations, includeExplain };
+        return apiClient.get('/benchmarks/run-all', { params });
+    },
 };
 
 export const AuthService = {
