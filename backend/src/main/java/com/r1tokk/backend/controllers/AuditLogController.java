@@ -1,5 +1,6 @@
 package com.r1tokk.backend.controllers;
 
+import com.r1tokk.backend.dto.DocumentAuditLogDto;
 import com.r1tokk.backend.entities.AuditLogEntity;
 import com.r1tokk.backend.services.AuditLogService;
 import lombok.RequiredArgsConstructor;
@@ -24,5 +25,10 @@ public class AuditLogController {
 
         // Example: /api/v1/audit-logs?start=2026-01-01T00:00:00&end=2026-12-31T23:59:59
         return ResponseEntity.ok(auditLogService.getLogsInTimeframe(start, end));
+    }
+
+    @GetMapping("/document/{documentId}")
+    public ResponseEntity<List<DocumentAuditLogDto>> getLogsForDocument(@PathVariable Integer documentId) {
+        return ResponseEntity.ok(auditLogService.getLogsForDocument(documentId));
     }
 }

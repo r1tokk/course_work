@@ -10,7 +10,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -24,6 +27,22 @@ public class DocumentService {
     public DocumentEntity getDocumentById(Integer documentId) {
         return documentRepo.findById(documentId)
                 .orElseThrow(() -> new RuntimeException("Document not found"));
+    }
+
+    @Transactional(readOnly = true)
+    public List<DocumentEntity> getDocumentsByAuthor(UUID authorId) {
+        Comparator<LocalDateTime> descNullsLast = Comparator.nullsLast(Comparator.reverseOrder());
+        return documentRepo.findByAuthorId(authorId).stream()
+                .sorted(Comparator
+                        .comparing(
+                                (DocumentEntity d) -> d.getUpdatedAt() != null ? d.getUpdatedAt() : d.getCreatedAt(),
+                                descNullsLast
+                        )
+                        .thenComparing(
+                                DocumentEntity::getDocumentId,
+                                Comparator.nullsLast(Comparator.reverseOrder())
+                        ))
+                .toList();
     }
 
     @Transactional(readOnly = true)

@@ -2,16 +2,24 @@ package com.r1tokk.backend.controllers;
 
 import com.r1tokk.backend.entities.BlockEntity;
 import com.r1tokk.backend.entities.DocumentEntity;
+import com.r1tokk.backend.entities.UserEntity;
+import com.r1tokk.backend.entities.UserGroup;
+import com.r1tokk.backend.exceptions.GlobalExceptionHandler;
 import com.r1tokk.backend.services.DocumentService;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.method.annotation.AuthenticationPrincipalArgumentResolver;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -28,7 +36,16 @@ class DocumentControllerTest {
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(new DocumentController(documentService)).build();
+        SecurityContextHolder.clearContext();
+        mockMvc = MockMvcBuilders.standaloneSetup(new DocumentController(documentService))
+                .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
+    }
+
+    @AfterEach
+    void tearDown() {
+        SecurityContextHolder.clearContext();
     }
 
     @Test
@@ -56,5 +73,39 @@ class DocumentControllerTest {
         mockMvc.perform(get("/api/v1/documents/search-key").param("key", "status"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].documentId").value(10));
+    }
+
+    @Test
+    void myDocumentsAndByAuthorReturnAuthoredDocumentsAndRejectUnauthenticated() throws Exception {
+        mockMvc.perform(get("/api/v1/documents/my"))
+                .andExpect(status().isUnauthorized());
+
+        UUID authorId = UUID.randomUUID();
+        UserEntity user = UserEntity.builder()
+                .userId(authorId)
+                .username("dmytro")
+                .email("dmytro@example.com")
+                .userGroup(UserGroup.USER)
+                .build();
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(user, null, List.of())
+        );
+
+        DocumentEntity myDoc = DocumentEntity.builder()
+                .documentId(42)
+                .authorId(authorId)
+                .title("Мій документ")
+                .build();
+
+        when(documentService.getDocumentsByAuthor(authorId)).thenReturn(List.of(myDoc));
+
+        mockMvc.perform(get("/api/v1/documents/my"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].documentId").value(42))
+                .andExpect(jsonPath("$[0].title").value("Мій документ"));
+
+        mockMvc.perform(get("/api/v1/documents/author/" + authorId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].documentId").value(42));
     }
 }

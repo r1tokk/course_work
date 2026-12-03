@@ -102,6 +102,30 @@ button:disabled {
     cursor: not-allowed;
 }
 
+.btn-secondary {
+    background: #e5e7eb;
+    color: #1f2937;
+}
+
+.btn-secondary:hover {
+    background: #d1d5db;
+}
+
+.btn-link {
+    display: inline-block;
+    padding: 8px 14px;
+    background: #2563eb;
+    color: #ffffff;
+    text-decoration: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.btn-link:hover {
+    background: #1d4ed8;
+}
+
 .tabs {
     display: flex;
     gap: 8px;
@@ -150,6 +174,19 @@ button:disabled {
     margin-top: 14px;
 }
 
+.user-row-clickable {
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.user-row-clickable:hover {
+    background: #eff6ff;
+}
+
+.user-row-selected {
+    background: #dbeafe;
+}
+
 @media (max-width: 768px) {
     .grid-2 {
         grid-template-columns: 1fr;
@@ -161,6 +198,161 @@ button:disabled {
     border-left: 3px solid #3b82f6;
     background: #f9fafb;
     margin-bottom: 8px;
+}
+
+.doc-block-meta {
+    font-size: 11px;
+    color: #6b7280;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.doc-block-h1 {
+    padding: 10px 4px 8px 4px;
+    margin-bottom: 12px;
+    border-bottom: 2px solid #dbeafe;
+}
+
+.doc-block-h1 h2 {
+    margin: 2px 0 0 0;
+    font-size: 22px;
+    font-weight: 700;
+    color: #111827;
+}
+
+.doc-block-text {
+    padding: 10px 14px;
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    margin-bottom: 10px;
+    line-height: 1.65;
+}
+
+.doc-block-quote {
+    margin: 0 0 12px 16px;
+    padding: 12px 16px;
+    border-left: 4px solid #6366f1;
+    background: #eef2ff;
+    border-radius: 0 6px 6px 0;
+    font-style: italic;
+    color: #312e81;
+}
+
+.doc-block-quote blockquote {
+    margin: 0;
+    line-height: 1.6;
+}
+
+.doc-block-code {
+    margin-bottom: 12px;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #0f172a;
+    color: #e2e8f0;
+}
+
+.doc-block-code-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 12px;
+    background: #1e293b;
+    font-size: 12px;
+    color: #94a3b8;
+}
+
+.doc-block-code pre {
+    margin: 0;
+    padding: 12px 14px;
+    background: transparent;
+    color: #e2e8f0;
+    font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.55;
+    border-radius: 0;
+}
+
+.meta-badges-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.meta-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: #f3f4f6;
+    border: 1px solid #e5e7eb;
+    font-size: 13px;
+    color: #1f2937;
+}
+
+.meta-badge-key {
+    color: #6b7280;
+    font-weight: 500;
+}
+
+.preset-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.chip-btn {
+    padding: 5px 12px;
+    font-size: 13px;
+    border-radius: 999px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+}
+
+.chip-btn:hover {
+    background: #dbeafe;
+}
+
+.chip-btn.active {
+    background: #2563eb;
+    color: #ffffff;
+    border-color: #2563eb;
+}
+
+.breadcrumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+}
+
+.breadcrumb-seg {
+    background: #eff6ff;
+    color: #1e40af;
+    border: 1px solid #bfdbfe;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    cursor: pointer;
+}
+
+.breadcrumb-seg:hover {
+    background: #dbeafe;
+}
+
+.breadcrumb-sep {
+    color: #9ca3af;
+    font-size: 12px;
+}
+
+.btn-sm {
+    padding: 5px 10px;
+    font-size: 12px;
 }
 
 .grid-2 {
@@ -183,6 +375,14 @@ th, td {
 .error {
     background: #fee2e2;
     color: #991b1b;
+    padding: 12px;
+    border-radius: 6px;
+    margin-bottom: 16px;
+}
+
+.success {
+    background: #dcfce7;
+    color: #166534;
     padding: 12px;
     border-radius: 6px;
     margin-bottom: 16px;

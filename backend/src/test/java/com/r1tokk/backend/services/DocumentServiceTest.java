@@ -9,11 +9,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -43,6 +45,30 @@ class DocumentServiceTest {
 
         assertEquals("Guide", documentService.getDocumentById(10).getTitle());
         assertThrows(RuntimeException.class, () -> documentService.getDocumentById(999));
+    }
+
+    @Test
+    void getDocumentsByAuthorReturnsSortedDocumentsNewestFirst() {
+        UUID authorId = UUID.randomUUID();
+        DocumentEntity older = DocumentEntity.builder()
+                .documentId(1)
+                .authorId(authorId)
+                .title("Older")
+                .createdAt(LocalDateTime.of(2026, 1, 1, 10, 0))
+                .build();
+        DocumentEntity newer = DocumentEntity.builder()
+                .documentId(2)
+                .authorId(authorId)
+                .title("Newer")
+                .createdAt(LocalDateTime.of(2026, 2, 1, 10, 0))
+                .build();
+
+        when(documentRepo.findByAuthorId(authorId)).thenReturn(List.of(older, newer));
+
+        List<DocumentEntity> result = documentService.getDocumentsByAuthor(authorId);
+        assertEquals(2, result.size());
+        assertEquals(2, result.get(0).getDocumentId());
+        assertEquals(1, result.get(1).getDocumentId());
     }
 
     @Test
