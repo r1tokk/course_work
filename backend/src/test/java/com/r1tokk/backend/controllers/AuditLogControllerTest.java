@@ -1,5 +1,6 @@
 package com.r1tokk.backend.controllers;
 
+import com.r1tokk.backend.dto.DocumentAuditLogDto;
 import com.r1tokk.backend.entities.AuditLogEntity;
 import com.r1tokk.backend.services.AuditLogService;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,7 +33,7 @@ class AuditLogControllerTest {
     }
 
     @Test
-    void getLogsParsesIsoDatesAndReturnsLogs() throws Exception {
+    void getLogsAndDocumentLogsReturnExpectedEntries() throws Exception {
         LocalDateTime start = LocalDateTime.of(2026, 1, 1, 0, 0, 0);
         LocalDateTime end = LocalDateTime.of(2026, 1, 7, 0, 0, 0);
         AuditLogEntity entry = AuditLogEntity.builder().logId(99L).action("UPDATE").documentId(10).build();
@@ -45,5 +46,19 @@ class AuditLogControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].logId").value(99))
                 .andExpect(jsonPath("$[0].action").value("UPDATE"));
+
+        DocumentAuditLogDto docLog = DocumentAuditLogDto.builder()
+                .logId(105L)
+                .documentId(10)
+                .username("admin")
+                .action("EDIT")
+                .build();
+        when(auditLogService.getLogsForDocument(10)).thenReturn(List.of(docLog));
+
+        mockMvc.perform(get("/api/v1/audit-logs/document/10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].logId").value(105))
+                .andExpect(jsonPath("$[0].username").value("admin"))
+                .andExpect(jsonPath("$[0].action").value("EDIT"));
     }
 }

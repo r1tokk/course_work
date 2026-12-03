@@ -19,12 +19,17 @@ export const AttachmentService = {
 };
 
 export const UserService = {
+    createUser: (payload) => apiClient.post('/users', payload),
     getUser: (id) => apiClient.get(`/users/${id}`),
     getUserByEmail: (email) => apiClient.get('/users/by-email', { params: { email } }),
+    getUserByUsername: (username) => apiClient.get('/users/by-username', { params: { username } }),
+    searchByEmail: (email) => apiClient.get('/users/search', { params: { email } }),
+    searchByUsername: (username) => apiClient.get('/users/search', { params: { username } }),
 };
 
 export const AuditLogService = {
     getLogs: (start, end) => apiClient.get('/audit-logs', { params: { start, end } }),
+    getForDocument: (documentId) => apiClient.get(`/audit-logs/document/${documentId}`),
 };
 
 export const SearchService = {
@@ -33,6 +38,8 @@ export const SearchService = {
 };
 
 export const DocumentService = {
+    getMyDocuments: () => apiClient.get('/documents/my'),
+    getByAuthor: (authorId) => apiClient.get(`/documents/author/${authorId}`),
     getDocument: (id) => apiClient.get(`/documents/${id}`),
     getDocumentBlocks: (id) => apiClient.get(`/documents/${id}/blocks`),
     searchByMetadata: (json) => apiClient.get('/documents/search-meta', { params: { json } }),
@@ -54,6 +61,15 @@ export const BenchmarkService = {
                 : { iterations: paramsOrIterations, includeExplain };
         return apiClient.get('/benchmarks/run-all', { params });
     },
+};
+
+export const AdminService = {
+    getServerInfo: () => apiClient.get('/admin/server-info'),
+};
+
+export const IndexService = {
+    getAll: () => apiClient.get('/indexes'),
+    ensureAll: () => apiClient.post('/indexes/ensure'),
 };
 
 export const AuthService = {

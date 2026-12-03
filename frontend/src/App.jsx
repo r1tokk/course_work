@@ -1,12 +1,12 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, NavLink, Navigate, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import SearchPage from './pages/SearchPage';
+import MyDocumentsPage from './pages/MyDocumentsPage';
 import DocumentPage from './pages/DocumentPage';
 import CategoriesPage from './pages/CategoriesPage';
-import UsersPage from './pages/UsersPage';
 import AuditLogsPage from './pages/AuditLogsPage';
-import BenchmarksPage from './pages/BenchmarksPage';
+import AdminPanelPage from './pages/AdminPanelPage';
 import LoginPage from './pages/LoginPage';
 import './App.css';
 
@@ -50,7 +50,7 @@ const RequireAdmin = ({ children }) => {
         return (
             <div className="page">
                 <div className="error">
-                    Доступ заборонено: розділ бенчмарків доступний лише для групи ADMIN.
+                    Доступ заборонено: адмін-панель доступна лише для групи ADMIN.
                 </div>
             </div>
         );
@@ -73,13 +73,16 @@ const Navbar = () => {
                 {isAuthenticated ? (
                     <>
                         <NavLink to="/" end>Пошук</NavLink>
+                        <NavLink to="/my-documents">Мої документи</NavLink>
                         <NavLink to="/categories">Категорії</NavLink>
-                        <NavLink to="/users">Користувачі</NavLink>
                         <NavLink to="/audit">Аудит</NavLink>
-                        {isAdmin && <NavLink to="/benchmarks">Бенчмарки</NavLink>}
+                        {isAdmin && <NavLink to="/admin">Адмін-панель</NavLink>}
                     </>
                 ) : (
-                    <NavLink to="/login">Вхід</NavLink>
+                    <>
+                        <NavLink to="/login">Вхід</NavLink>
+                        <NavLink to="/register">Реєстрація</NavLink>
+                    </>
                 )}
             </nav>
 
@@ -108,13 +111,16 @@ function App() {
 
                 <main className="container">
                     <Routes>
-                        <Route path="/login" element={<LoginPage />} />
+                        <Route path="/login" element={<LoginPage key="login" initialMode="login" />} />
+                        <Route path="/register" element={<LoginPage key="register" initialMode="register" />} />
                         <Route path="/" element={<RequireAuth><SearchPage /></RequireAuth>} />
+                        <Route path="/my-documents" element={<RequireAuth><MyDocumentsPage /></RequireAuth>} />
                         <Route path="/documents/:id" element={<RequireAuth><DocumentPage /></RequireAuth>} />
                         <Route path="/categories" element={<RequireAuth><CategoriesPage /></RequireAuth>} />
-                        <Route path="/users" element={<RequireAuth><UsersPage /></RequireAuth>} />
                         <Route path="/audit" element={<RequireAuth><AuditLogsPage /></RequireAuth>} />
-                        <Route path="/benchmarks" element={<RequireAdmin><BenchmarksPage /></RequireAdmin>} />
+                        <Route path="/admin" element={<RequireAdmin><AdminPanelPage /></RequireAdmin>} />
+                        <Route path="/users" element={<Navigate to="/admin?tab=users" replace />} />
+                        <Route path="/benchmarks" element={<Navigate to="/admin" replace />} />
                     </Routes>
                 </main>
             </Router>

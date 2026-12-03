@@ -29,6 +29,7 @@ services:
     environment:
       SERVER_PORT: "8080"
       BENCHMARK_INDEXES_INIT_ON_STARTUP: "true"
+      BACKEND_INSTANCE_NAME: "backend-1"
 
   backend-2:
     <<: *backend-common
@@ -36,6 +37,7 @@ services:
     environment:
       SERVER_PORT: "8080"
       BENCHMARK_INDEXES_INIT_ON_STARTUP: "false"
+      BACKEND_INSTANCE_NAME: "backend-2"
     depends_on:
       - backend-1
 

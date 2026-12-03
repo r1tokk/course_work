@@ -1,7 +1,36 @@
 import { useState, useEffect } from 'react';
 import { BenchmarkService } from '../api/apiServices';
 
-const BenchmarksPage = () => {
+const buildExportTimestamp = () => {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(
+        now.getHours()
+    )}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`;
+};
+
+const escapeCsvCell = (value) => {
+    if (value === null || value === undefined) return '';
+    const str = String(value);
+    if (/[",;\n\r]/.test(str)) {
+        return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+};
+
+const triggerBrowserDownload = (content, mimeType, filename) => {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+};
+
+const BenchmarksPage = ({ embedded = false }) => {
     const [scenarios, setScenarios] = useState([]);
     const [selectedScenario, setSelectedScenario] = useState('COMPOSITE_BTREE');
     const [iterations, setIterations] = useState(5);
@@ -82,6 +111,116 @@ const BenchmarksPage = () => {
             };
         }
         return null;
+    };
+
+    const handleExportJson = () => {
+        if (results.length === 0) return;
+        const payload = {
+            exportedAt: new Date().toISOString(),
+            parameters: {
+                mode,
+                iterations: Number(iterations) || 5,
+                writeRows: Number(writeRows) || 500,
+                includeExplain,
+            },
+            totalScenarios: results.length,
+            results,
+        };
+        triggerBrowserDownload(
+            JSON.stringify(payload, null, 2),
+            'application/json;charset=utf-8;',
+            `benchmark-results-${buildExportTimestamp()}.json`
+        );
+    };
+
+    const handleExportCsv = () => {
+        if (results.length === 0) return;
+
+        const headers = [
+            'Сценарій',
+            'Таблиця',
+            'Індекс',
+            'Тип індексу',
+            'Розмір індексу',
+            'Розмір індексу (байти)',
+            'Розмір таблиці',
+            'Режим',
+            'Ітерацій',
+            'Рядків запису',
+            'READ: Рядків',
+            'READ Без індексу Avg (мс)',
+            'READ Без індексу PG Exec (мс)',
+            'READ З індексом Avg (мс)',
+            'READ З індексом PG Exec (мс)',
+            'READ Прискорення Java (x)',
+            'READ Прискорення PG (x)',
+            'WRITE: Змінено рядків',
+            'WRITE Без індексу Avg (мс)',
+            'WRITE Без індексу PG Exec (мс)',
+            'WRITE З індексом Avg (мс)',
+            'WRITE З індексом PG Exec (мс)',
+            'WRITE Уповільнення Java (x)',
+            'WRITE Уповільнення PG (x)',
+            'WRITE Overhead Java (%)',
+            'WRITE Overhead PG (%)',
+            'READ SQL',
+            'WRITE SQL',
+            'READ EXPLAIN (Без індексу)',
+            'READ EXPLAIN (З індексом)',
+            'WRITE EXPLAIN (Без індексу)',
+            'WRITE EXPLAIN (З індексом)',
+        ];
+
+        const rows = results.map((r) => {
+            const readRes = getReadResult(r);
+            const writeRes = getWriteResult(r);
+            return [
+                r.scenario,
+                r.tableName,
+                r.indexName,
+                r.indexType,
+                r.indexSizePretty,
+                r.indexSizeBytes,
+                r.tableSizePretty,
+                r.mode,
+                r.iterations,
+                r.writeRows,
+                readRes?.withIndex?.rowsMatched ?? readRes?.withoutIndex?.rowsMatched ?? '',
+                readRes?.withoutIndex?.avgTimeMs ?? '',
+                readRes?.withoutIndex?.dbExecutionTimeMs ?? '',
+                readRes?.withIndex?.avgTimeMs ?? '',
+                readRes?.withIndex?.dbExecutionTimeMs ?? '',
+                readRes?.avgSpeedupFactor ?? '',
+                readRes?.dbSpeedupFactor ?? '',
+                writeRes?.withIndex?.rowsMatched ?? writeRes?.withoutIndex?.rowsMatched ?? '',
+                writeRes?.withoutIndex?.avgTimeMs ?? '',
+                writeRes?.withoutIndex?.dbExecutionTimeMs ?? '',
+                writeRes?.withIndex?.avgTimeMs ?? '',
+                writeRes?.withIndex?.dbExecutionTimeMs ?? '',
+                writeRes?.avgSlowdownFactor ?? '',
+                writeRes?.dbSlowdownFactor ?? '',
+                writeRes?.avgOverheadPercent ?? '',
+                writeRes?.dbOverheadPercent ?? '',
+                readRes?.sql ?? r.readSql ?? r.sql ?? '',
+                writeRes?.sql ?? r.writeSql ?? '',
+                readRes?.withoutIndex?.explainPlan?.join('\n') ?? '',
+                readRes?.withIndex?.explainPlan?.join('\n') ?? '',
+                writeRes?.withoutIndex?.explainPlan?.join('\n') ?? '',
+                writeRes?.withIndex?.explainPlan?.join('\n') ?? '',
+            ];
+        });
+
+        const csvLines = [
+            headers.map(escapeCsvCell).join(','),
+            ...rows.map((row) => row.map(escapeCsvCell).join(',')),
+        ];
+
+        // UTF-8 BOM забезпечує коректне відкриття кирилиці в Excel та LibreOffice Calc
+        triggerBrowserDownload(
+            '\uFEFF' + csvLines.join('\r\n'),
+            'text/csv;charset=utf-8;',
+            `benchmark-results-${buildExportTimestamp()}.csv`
+        );
     };
 
     const buildParams = (scenarioName, useCustomParams) => {
@@ -298,17 +437,30 @@ const BenchmarksPage = () => {
     const isBusy = loadingAll || runningScenario !== null;
 
     return (
-        <div className="page">
-            <h1>Бенчмаркінг запитів БД (Читання та Запис)</h1>
+        <div className={embedded ? '' : 'page'}>
+            {!embedded && <h1>Бенчмаркінг запитів БД (Читання та Запис)</h1>}
 
             {/* Глобальні налаштування запуску */}
             <section className="card">
-                <div className="card-header">
-                    <h3>Загальні параметри</h3>
+                <div className="card-header" style={{ flexWrap: 'wrap', gap: '8px' }}>
+                    <h3 style={{ margin: 0 }}>Загальні параметри</h3>
                     {results.length > 0 && (
-                        <button type="button" onClick={() => setResults([])} disabled={isBusy}>
-                            Очистити результати
-                        </button>
+                        <div className="form-row">
+                            <button type="button" onClick={handleExportJson} disabled={isBusy}>
+                                Експорт JSON
+                            </button>
+                            <button type="button" onClick={handleExportCsv} disabled={isBusy}>
+                                Експорт CSV
+                            </button>
+                            <button
+                                type="button"
+                                className="btn-secondary"
+                                onClick={() => setResults([])}
+                                disabled={isBusy}
+                            >
+                                Очистити результати
+                            </button>
+                        </div>
                     )}
                 </div>
 
@@ -505,7 +657,20 @@ const BenchmarksPage = () => {
             {/* Зведена порівняльна таблиця результатів (Читання vs Запис) */}
             {results.length > 0 && (
                 <section className="card">
-                    <h3>Зведене порівняння: Читання vs Запис (Без індексу → З індексом)</h3>
+                    <div className="card-header" style={{ flexWrap: 'wrap', gap: '8px' }}>
+                        <h3 style={{ margin: 0 }}>
+                            Зведене порівняння: Читання vs Запис (Без індексу → З індексом)
+                        </h3>
+                        <div className="form-row">
+                            <button type="button" className="btn-sm" onClick={handleExportJson} disabled={isBusy}>
+                                Експорт результатів (JSON)
+                            </button>
+                            <button type="button" className="btn-sm" onClick={handleExportCsv} disabled={isBusy}>
+                                Експорт результатів (CSV)
+                            </button>
+                        </div>
+                    </div>
+
                     <table>
                         <thead>
                         <tr>
