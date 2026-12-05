@@ -131,9 +131,14 @@ const MyDocumentsPage = () => {
                     <span className="badge">Усього: {documents.length}</span>
                 </div>
 
-                <button type="button" onClick={reloadDocuments} disabled={loading}>
-                    {loading ? 'Оновлення...' : 'Оновити список'}
-                </button>
+                <div className="form-row">
+                    <Link to="/documents/new" className="btn-link">
+                        + Написати документ
+                    </Link>
+                    <button type="button" className="btn-secondary" onClick={reloadDocuments} disabled={loading}>
+                        {loading ? 'Оновлення...' : 'Оновити список'}
+                    </button>
+                </div>
             </div>
 
             <section className="card">

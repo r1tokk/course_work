@@ -2,12 +2,14 @@ package com.r1tokk.backend.controllers;
 
 import com.r1tokk.backend.entities.DocumentTagEntity;
 import com.r1tokk.backend.entities.TagEntity;
+import com.r1tokk.backend.services.AuditLogService;
 import com.r1tokk.backend.services.TagService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.web.method.annotation.AuthenticationPrincipalArgumentResolver;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -26,15 +28,20 @@ class TagControllerTest {
     @Mock
     private TagService tagService;
 
+    @Mock
+    private AuditLogService auditLogService;
+
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(new TagController(tagService)).build();
+        mockMvc = MockMvcBuilders.standaloneSetup(new TagController(tagService, auditLogService))
+                .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
+                .build();
     }
 
     @Test
-    void tagEndpointsListGetAndAssignTags() throws Exception {
+    void tagEndpointsListGetAndAssignTagsWithAudit() throws Exception {
         TagEntity tag = TagEntity.builder().tagId(4).name("gin").build();
         DocumentTagEntity docTag = DocumentTagEntity.builder().documentId(10).tagId(4).build();
 
@@ -53,5 +60,6 @@ class TagControllerTest {
                 .andExpect(status().isOk());
 
         verify(tagService).assignTagToDocument(10, 4);
+        verify(auditLogService).logDocumentAction(10, null, "UPDATE");
     }
 }

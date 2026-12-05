@@ -71,7 +71,15 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/v1/auth/login", "/api/v1/auth/register").permitAll()
-                        .requestMatchers("/api/v1/benchmarks/**", "/api/v1/indexes/**", "/api/v1/admin/**", "/api/v1/users/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/audit-logs/document/**").authenticated()
+                        .requestMatchers(
+                                "/api/v1/benchmarks/**",
+                                "/api/v1/indexes/**",
+                                "/api/v1/admin/**",
+                                "/api/v1/users/**",
+                                "/api/v1/audit-logs",
+                                "/api/v1/audit-logs/**"
+                        ).hasRole("ADMIN")
                         .requestMatchers("/api/v1/**").authenticated()
                         .anyRequest().permitAll()
                 )

@@ -3,8 +3,9 @@ import { useSearchParams } from 'react-router-dom';
 import { AdminService, IndexService } from '../api/apiServices';
 import BenchmarksPage from './BenchmarksPage';
 import UsersPage from './UsersPage';
+import AuditLogsPage from './AuditLogsPage';
 
-const VALID_TABS = new Set(['benchmarks', 'indexes', 'users']);
+const VALID_TABS = new Set(['benchmarks', 'indexes', 'users', 'audit']);
 
 const getServerBadgeClass = (serverName) => {
     if (serverName === 'backend-1') return 'badge badge-success';
@@ -241,6 +242,13 @@ const AdminPanelPage = () => {
                 >
                     Користувачі
                 </button>
+                <button
+                    type="button"
+                    className={activeTab === 'audit' ? 'active' : ''}
+                    onClick={() => handleSelectTab('audit')}
+                >
+                    Аудит
+                </button>
             </div>
 
             {activeTab === 'benchmarks' && <BenchmarksPage embedded />}
@@ -312,6 +320,8 @@ const AdminPanelPage = () => {
             )}
 
             {activeTab === 'users' && <UsersPage embedded />}
+
+            {activeTab === 'audit' && <AuditLogsPage embedded />}
         </div>
     );
 };

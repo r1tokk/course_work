@@ -32,6 +32,16 @@ public class AuditLogService {
         return auditLogRepo.findByCreatedAtBetween(start, end);
     }
 
+    @Transactional
+    public AuditLogEntity logDocumentAction(Integer documentId, UUID userId, String action) {
+        AuditLogEntity entry = AuditLogEntity.builder()
+                .documentId(documentId)
+                .userId(userId)
+                .action(action)
+                .build();
+        return auditLogRepo.save(entry);
+    }
+
     @Transactional(readOnly = true)
     public List<DocumentAuditLogDto> getLogsForDocument(Integer documentId) {
         List<AuditLogEntity> logs = auditLogRepo.findByDocumentId(documentId);

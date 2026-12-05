@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AuditLogService } from '../api/apiServices';
+import { formatUkDateTime } from '../utils/documentFormatters';
 
-const AuditLogsPage = () => {
+const AuditLogsPage = ({ embedded = false }) => {
     const [startDate, setStartDate] = useState('2026-01-01T00:00');
     const [endDate, setEndDate] = useState('2026-12-31T23:59');
     const [logs, setLogs] = useState([]);
@@ -31,11 +32,11 @@ const AuditLogsPage = () => {
     };
 
     return (
-        <div className="page">
-            <h1>Журнал аудиту</h1>
+        <div className={embedded ? '' : 'page'}>
+            {!embedded && <h1>Журнал аудиту</h1>}
 
             <form onSubmit={fetchLogs} className="card form-row">
-                <label>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     Від:
                     <input
                         type="datetime-local"
@@ -43,7 +44,7 @@ const AuditLogsPage = () => {
                         onChange={(e) => setStartDate(e.target.value)}
                     />
                 </label>
-                <label>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     До:
                     <input
                         type="datetime-local"
@@ -77,9 +78,9 @@ const AuditLogsPage = () => {
                     ) : (
                         logs.map((log) => (
                             <tr key={log.logId}>
-                                <td>{log.logId}</td>
-                                <td>{log.createdAt}</td>
-                                <td><strong>{log.action}</strong></td>
+                                <td>#{log.logId}</td>
+                                <td>{formatUkDateTime(log.createdAt)}</td>
+                                <td><span className="badge">{log.action}</span></td>
                                 <td>
                                     {log.documentId ? (
                                         <Link to={`/documents/${log.documentId}`}>

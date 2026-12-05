@@ -38,6 +38,8 @@ export const SearchService = {
 };
 
 export const DocumentService = {
+    createDocument: (payload) => apiClient.post('/documents', payload),
+    updateDocument: (id, payload) => apiClient.put(`/documents/${id}`, payload),
     getMyDocuments: () => apiClient.get('/documents/my'),
     getByAuthor: (authorId) => apiClient.get(`/documents/author/${authorId}`),
     getDocument: (id) => apiClient.get(`/documents/${id}`),
@@ -46,6 +48,7 @@ export const DocumentService = {
 };
 
 export const CategoryService = {
+    getAll: () => apiClient.get('/categories'),
     getChildren: (id) => apiClient.get(`/categories/${id}/children`),
     getSubTree: (lquery) => apiClient.get('/categories/tree', { params: { lquery } }),
 };

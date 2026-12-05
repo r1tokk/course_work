@@ -15,6 +15,16 @@ public class CategoryService {
     private final CategoryRepo categoryRepo;
 
     @Transactional(readOnly = true)
+    public List<CategoryEntity> getAllCategories() {
+        return categoryRepo.findAll().stream()
+                .sorted(java.util.Comparator.comparing(
+                        CategoryEntity::getPath,
+                        java.util.Comparator.nullsLast(String::compareTo)
+                ))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public List<CategoryEntity> getDirectChildren(Integer parentId) {
         return categoryRepo.findByParentCategoryId(parentId);
     }

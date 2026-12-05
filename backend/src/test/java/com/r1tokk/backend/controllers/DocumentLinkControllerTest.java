@@ -1,12 +1,14 @@
 package com.r1tokk.backend.controllers;
 
 import com.r1tokk.backend.entities.DocumentLinkEntity;
+import com.r1tokk.backend.services.AuditLogService;
 import com.r1tokk.backend.services.DocumentLinkService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.web.method.annotation.AuthenticationPrincipalArgumentResolver;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -25,15 +27,20 @@ class DocumentLinkControllerTest {
     @Mock
     private DocumentLinkService documentLinkService;
 
+    @Mock
+    private AuditLogService auditLogService;
+
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(new DocumentLinkController(documentLinkService)).build();
+        mockMvc = MockMvcBuilders.standaloneSetup(new DocumentLinkController(documentLinkService, auditLogService))
+                .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
+                .build();
     }
 
     @Test
-    void incomingOutgoingAndCreateEndpointsWork() throws Exception {
+    void incomingOutgoingAndCreateEndpointsWorkWithAudit() throws Exception {
         DocumentLinkEntity link = DocumentLinkEntity.builder()
                 .sourceDocId(1)
                 .targetDocId(2)
@@ -58,5 +65,6 @@ class DocumentLinkControllerTest {
                 .andExpect(status().isOk());
 
         verify(documentLinkService).createLink(1, 2, "RELATED");
+        verify(auditLogService).logDocumentAction(1, null, "UPDATE");
     }
 }
