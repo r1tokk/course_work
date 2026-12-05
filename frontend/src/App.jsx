@@ -4,8 +4,8 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import SearchPage from './pages/SearchPage';
 import MyDocumentsPage from './pages/MyDocumentsPage';
 import DocumentPage from './pages/DocumentPage';
+import DocumentEditorPage from './pages/DocumentEditorPage';
 import CategoriesPage from './pages/CategoriesPage';
-import AuditLogsPage from './pages/AuditLogsPage';
 import AdminPanelPage from './pages/AdminPanelPage';
 import LoginPage from './pages/LoginPage';
 import './App.css';
@@ -74,8 +74,8 @@ const Navbar = () => {
                     <>
                         <NavLink to="/" end>Пошук</NavLink>
                         <NavLink to="/my-documents">Мої документи</NavLink>
+                        <NavLink to="/documents/new">+ Новий документ</NavLink>
                         <NavLink to="/categories">Категорії</NavLink>
-                        <NavLink to="/audit">Аудит</NavLink>
                         {isAdmin && <NavLink to="/admin">Адмін-панель</NavLink>}
                     </>
                 ) : (
@@ -115,10 +115,12 @@ function App() {
                         <Route path="/register" element={<LoginPage key="register" initialMode="register" />} />
                         <Route path="/" element={<RequireAuth><SearchPage /></RequireAuth>} />
                         <Route path="/my-documents" element={<RequireAuth><MyDocumentsPage /></RequireAuth>} />
+                        <Route path="/documents/new" element={<RequireAuth><DocumentEditorPage /></RequireAuth>} />
+                        <Route path="/documents/:id/edit" element={<RequireAuth><DocumentEditorPage /></RequireAuth>} />
                         <Route path="/documents/:id" element={<RequireAuth><DocumentPage /></RequireAuth>} />
                         <Route path="/categories" element={<RequireAuth><CategoriesPage /></RequireAuth>} />
-                        <Route path="/audit" element={<RequireAuth><AuditLogsPage /></RequireAuth>} />
                         <Route path="/admin" element={<RequireAdmin><AdminPanelPage /></RequireAdmin>} />
+                        <Route path="/audit" element={<Navigate to="/admin?tab=audit" replace />} />
                         <Route path="/users" element={<Navigate to="/admin?tab=users" replace />} />
                         <Route path="/benchmarks" element={<Navigate to="/admin" replace />} />
                     </Routes>

@@ -1,5 +1,6 @@
 package com.r1tokk.backend.controllers;
 
+import com.r1tokk.backend.dto.CreateDocumentRequestDto;
 import com.r1tokk.backend.entities.BlockEntity;
 import com.r1tokk.backend.entities.DocumentEntity;
 import com.r1tokk.backend.entities.UserEntity;
@@ -20,6 +21,27 @@ import java.util.UUID;
 public class DocumentController {
 
     private final DocumentService documentService;
+
+    @PostMapping
+    public ResponseEntity<DocumentEntity> createDocument(
+            @RequestBody CreateDocumentRequestDto request,
+            @AuthenticationPrincipal UserEntity user
+    ) {
+        if (user == null || user.getUserId() == null) {
+            throw new AuthException(HttpStatus.UNAUTHORIZED, "Authentication required");
+        }
+        DocumentEntity created = documentService.createDocument(request, user.getUserId());
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<DocumentEntity> updateDocument(
+            @PathVariable Integer id,
+            @RequestBody CreateDocumentRequestDto request,
+            @AuthenticationPrincipal UserEntity user
+    ) {
+        return ResponseEntity.ok(documentService.updateDocument(id, request, user));
+    }
 
     @GetMapping("/my")
     public ResponseEntity<List<DocumentEntity>> getMyDocuments(@AuthenticationPrincipal UserEntity user) {

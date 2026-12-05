@@ -12,6 +12,7 @@ import {
     JsonMetadataSection,
 } from '../components/DocumentContentView';
 import { formatUkDateTime } from '../utils/documentFormatters';
+import { useAuth } from '../context/AuthContext';
 
 const formatBytes = (bytes) => {
     if (bytes == null) return '—';
@@ -34,6 +35,7 @@ const getActionBadgeClass = (action) => {
 
 const DocumentPage = () => {
     const { id } = useParams();
+    const { user, isAdmin } = useAuth();
     const [activeTab, setActiveTab] = useState('content'); // 'content' | 'changes'
 
     const [doc, setDoc] = useState(null);
@@ -206,9 +208,18 @@ const DocumentPage = () => {
     if (error) return <div className="page error">Помилка: {error}</div>;
     if (!doc) return <div className="page">Документ не знайдено</div>;
 
+    const canEdit = Boolean(isAdmin || (user?.userId && doc.authorId === user.userId));
+
     return (
         <div className="page">
-            <h1>{doc.title || `Документ #${doc.documentId}`}</h1>
+            <div className="card-header" style={{ flexWrap: 'wrap', gap: '12px' }}>
+                <h1 style={{ margin: 0 }}>{doc.title || `Документ #${doc.documentId}`}</h1>
+                {canEdit && (
+                    <Link to={`/documents/${doc.documentId}/edit`} className="btn-link btn-sm">
+                        Редагувати документ
+                    </Link>
+                )}
+            </div>
             <p className="muted" style={{ fontSize: '14px' }}>
                 ID: <strong>#{doc.documentId}</strong> | Категорія ID: <strong>{doc.categoryId ?? '—'}</strong> | Автор:{' '}
                 <code>{doc.authorId ?? '—'}</code>

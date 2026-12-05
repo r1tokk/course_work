@@ -15,6 +15,11 @@ public class CategoryController {
 
     private final CategoryService categoryService;
 
+    @GetMapping
+    public ResponseEntity<List<CategoryEntity>> getAllCategories() {
+        return ResponseEntity.ok(categoryService.getAllCategories());
+    }
+
     @GetMapping("/{id}/children")
     public ResponseEntity<List<CategoryEntity>> getChildren(@PathVariable Integer id) {
         return ResponseEntity.ok(categoryService.getDirectChildren(id));

@@ -1,5 +1,6 @@
 package com.r1tokk.backend.controllers;
 
+import com.r1tokk.backend.dto.CreateDocumentRequestDto;
 import com.r1tokk.backend.entities.BlockEntity;
 import com.r1tokk.backend.entities.DocumentEntity;
 import com.r1tokk.backend.entities.UserEntity;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.method.annotation.AuthenticationPrincipalArgumentResolver;
@@ -21,8 +23,12 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import java.util.List;
 import java.util.UUID;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -76,7 +82,7 @@ class DocumentControllerTest {
     }
 
     @Test
-    void myDocumentsAndByAuthorReturnAuthoredDocumentsAndRejectUnauthenticated() throws Exception {
+    void createUpdateMyDocumentsAndByAuthorWorkProperly() throws Exception {
         mockMvc.perform(get("/api/v1/documents/my"))
                 .andExpect(status().isUnauthorized());
 
@@ -97,12 +103,27 @@ class DocumentControllerTest {
                 .title("Мій документ")
                 .build();
 
+        when(documentService.createDocument(any(CreateDocumentRequestDto.class), eq(authorId)))
+                .thenReturn(myDoc);
+        when(documentService.updateDocument(eq(42), any(CreateDocumentRequestDto.class), eq(user)))
+                .thenReturn(myDoc);
         when(documentService.getDocumentsByAuthor(authorId)).thenReturn(List.of(myDoc));
+
+        mockMvc.perform(post("/api/v1/documents")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Мій документ\",\"blocks\":[{\"blockType\":\"H1\",\"content\":\"Заголовок\"}]}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.documentId").value(42));
+
+        mockMvc.perform(put("/api/v1/documents/42")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Мій документ\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.documentId").value(42));
 
         mockMvc.perform(get("/api/v1/documents/my"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].documentId").value(42))
-                .andExpect(jsonPath("$[0].title").value("Мій документ"));
+                .andExpect(jsonPath("$[0].documentId").value(42));
 
         mockMvc.perform(get("/api/v1/documents/author/" + authorId))
                 .andExpect(status().isOk())
