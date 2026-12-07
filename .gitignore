@@ -1,28 +1,35 @@
+# IDE та редактори
 .idea/
 *.iml
 *.iws
 *.ipr
 .vscode/
-
-backend/target/
-*.class
-*.log
 *.swp
 
+# Збірка та артефакти Backend (Maven / Java)
+backend/target/
+*.class
 !.mvn/wrapper/maven-wrapper.jar
 
+# Залежності та збірка Frontend (Node / Vite)
 frontend/node_modules/
 frontend/dist/
 frontend/dist-ssr/
 frontend/.npm/
 
+# Логи
+*.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
+# Змінні середовища та локальні секрети
+.env
 .env.local
 .env.*.local
-.env 
+!.env.example
+
+# Системні та тимчасові файли ОС
 *.txt
 .DS_Store
 Thumbs.db
