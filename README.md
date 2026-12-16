@@ -17,6 +17,7 @@
 | **Виконав** | Студент групи ФеП-21 Бардак Д. Т. |
 | **Науковий керівник** | ас. Кулик П. Р. |
 | **Дата виконання** | Грудень 2026 р. |
+| **Репозиторій проєкту** | [https://github.com/r1tokk/course_work](https://github.com/r1tokk/course_work) |
 
 ---
 
@@ -52,7 +53,7 @@
 | **Frontend** | Axios | `^1.21.1` | HTTP-клієнт із перехоплювачами JWT та заголовка `X-Backend-Server` |
 | **Frontend** | Vite (`@vitejs/plugin-react` `^6.1.2`) | `^8.3.6` | Збірка та сервер розробки фронтенду (Node.js `22-alpine` у Docker) |
 | **Frontend** | ESLint (`@eslint/js` `^10.0.1`) | `^10.14.0` | Статичний аналіз JavaScript та React Hooks (`^7.1.1`) |
-| **СКБД** | PostgreSQL + розширення `ltree` | `16+` | Реляційне та напівструктуроване (`JSONB`) сховище даних, індексування |
+| **СКБД** | PostgreSQL + розширення `ltree` | `PostgreSQL 16 / 17` | Реляційне та напівструктуроване (`JSONB`) сховище даних, індексування |
 | **Інфраструктура** | Nginx (`nginx:alpine`) + Docker Compose | `alpine` / Compose v2 | Балансування навантаження L7 (`least_conn`, round-robin) та контейнеризація |
 
 ### Топологія кластера Docker Compose (`kb_net`)
@@ -81,7 +82,7 @@
 ## Структура репозиторію
 
 ```text
-Kursach/
+course_work/
 ├── backend/                          # Серверна частина (Spring Boot 4.1.2, Java 21)
 │   ├── src/main/java/com/r1tokk/backend/   # 71 вихідний Java-файл:
 │   │   ├── config/                   # 4 класи конфігурації (Security, CORS, ініціалізатори, фільтр репліки)
@@ -116,12 +117,14 @@ Kursach/
 ├── nginx/                            # Конфігурації балансувальників навантаження (2 файли)
 │   ├── backend-lb.conf               # L7-балансувальник бекенду (least_conn, X-Backend-Upstream)
 │   └── frontend-lb.conf              # Вхідний балансувальник фронтенду та проксі /api/
-├── db/                               # Каталог для SQL-скриптів ініціалізації схеми та генерації даних
+├── db/                               # Каталог SQL-скриптів ініціалізації схеми та генерації даних
+│   └── schema.sql                    # Створення ltree, 10 таблиць, ~12,9 млн рядків (~2,3 ГБ) та 7 індексів
 ├── benchmarks/                       # Каталог для експортованих JSON та CSV звітів бенчмаркінгу
 ├── screenshots/                      # Окремий каталог для зберігання матеріалів інтерфейсу
 ├── docker-compose.yml                # Оркестрація кластера із 6 контейнерів у мережі kb_net
 ├── .env.example                      # Шаблон змінних середовища без секретів
-└── .gitignore                        # Правила виключення тимчасових файлів, збірок та .env
+├── .gitignore                        # Правила виключення тимчасових файлів, збірок та .env
+└── README.md                         # Документація проєкту, інструкція розгортання та результати дослідження
 ```
 
 ### Опис основних класів та файлів
@@ -151,7 +154,7 @@ Kursach/
 ### Вимоги до програмного забезпечення
 
 - **Docker** `24.0+` та **Docker Compose** `v2+` (для контейнерного розгортання кластера);
-- **PostgreSQL** `16+` із пакетом розширень `postgresql-contrib` (для типу даних `ltree`);
+- **PostgreSQL** `16 / 17` із пакетом розширень `postgresql-contrib` (для типу даних `ltree`);
 - *(Опційно для локальної розробки без Docker)*: **JDK 21** та **Node.js 22+** із пакетним менеджером **npm**.
 
 ### Крок 1. Клонування репозиторію
@@ -165,8 +168,16 @@ cd course_work
 
 Скопіюйте шаблон конфігурації у робочий файл `.env` у корені репозиторію та задайте власні паролі й секретний ключ JWT (мінімум 32 символи):
 
+**Linux / macOS:**
+
 ```bash
 cp .env.example .env
+```
+
+**Windows (PowerShell / CMD):**
+
+```powershell
+copy .env.example .env
 ```
 
 Приклад вмісту файлу `.env` (безпечні шаблонні значення):
@@ -219,6 +230,8 @@ docker compose up -d --build
 
 **Варіант Б — Локальний запуск для розробки:**
 
+**Linux / macOS:**
+
 ```bash
 # Термінал 1 — запуск Spring Boot бекенду (автоматично імпортує ../.env, порт 8080)
 cd backend
@@ -229,7 +242,22 @@ cd frontend
 npm install && npm run dev
 ```
 
+**Windows (PowerShell / CMD):**
+
+```powershell
+# Термінал 1 — запуск Spring Boot бекенду (автоматично імпортує ../.env, порт 8080)
+cd backend
+.\mvnw.cmd spring-boot:run
+
+# Термінал 2 — запуск клієнта Vite у режимі розробки (порт 5173)
+cd frontend
+npm install
+npm run dev
+```
+
 ### Крок 5. Перевірка тестів та збірки
+
+**Linux / macOS:**
 
 ```bash
 # Запуск модульних та веб-тестів серверної частини (31 тестовий клас, 65 тестів)
@@ -237,6 +265,18 @@ cd backend && ./mvnw test
 
 # Перевірка компіляції production-бандла клієнтської частини
 cd frontend && npm run build
+```
+
+**Windows (PowerShell / CMD):**
+
+```powershell
+# Запуск модульних та веб-тестів серверної частини (31 тестовий клас, 65 тестів)
+cd backend
+.\mvnw.cmd test
+
+# Перевірка компіляції production-бандла клієнтської частини
+cd ..\frontend
+npm run build
 ```
 
 ---
@@ -284,7 +324,35 @@ cd frontend && npm run build
 | `UserController` | `GET` | `/api/v1/users/by-username` | Пошук користувача за точним значенням `?username=...` | `ROLE_ADMIN` |
 | `UserController` | `GET` | `/api/v1/users/{id}` | Отримання профілю користувача за його `UUID` | `ROLE_ADMIN` |
 
+### Параметри запуску бенчмаркінгу (`/api/v1/benchmarks/run/{scenario}` та `/api/v1/benchmarks/run-all`)
+
+| Параметр | Обов'язковий | За замовчуванням | Опис |
+| :--- | :---: | :---: | :--- |
+| `mode` | Ні | `BOTH` | Режим виконання бенчмарку: `READ` (лише `SELECT`), `WRITE` (лише `INSERT` / `UPDATE`) або `BOTH` (обидві фази) |
+| `iterations` | Ні | `5` | Кількість вимірюваних ітерацій для кожної фази з індексом та без індексу (допустимий діапазон `1–50`) |
+| `writeRows` | Ні | `500` | Кількість рядків у пакеті модифікації даних на одну ітерацію запису у фазі `WRITE` (діапазон `1–5000`) |
+| `includeExplain` | Ні | `true` | Виконання `EXPLAIN (ANALYZE, BUFFERS)` із розбором `Planning Time` та `Execution Time` на стороні PostgreSQL |
+
+Маршрут `/api/v1/benchmarks/run/{scenario}` додатково підтримує необов'язкові параметри фільтрації конкретного сценарію: `documentId`, `searchTerm`, `ftsQuery`, `jsonFilter`, `start`, `end` (формат ISO `DATE_TIME`).
+
 ### Приклади запитів до API
+
+**Практичні приклади викликів через `curl`:**
+
+```bash
+# 1. Автентифікація адміністратора та отримання JWT-токена
+curl -X POST http://localhost:8100/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"identifier":"admin@example.com","password":"change_me_admin_password"}'
+
+# 2. Перевірка стану та фізичних розмірів усіх 7 керованих індексів
+curl -X GET http://localhost:8100/api/v1/indexes \
+  -H "Authorization: Bearer <JWT_TOKEN>"
+
+# 3. Пакетний запуск усіх сценаріїв бенчмаркінгу (читання + запис + EXPLAIN)
+curl -X GET "http://localhost:8100/api/v1/benchmarks/run-all?mode=BOTH&iterations=5&writeRows=500&includeExplain=true" \
+  -H "Authorization: Bearer <JWT_TOKEN>"
+```
 
 **Автентифікація (`POST /api/v1/auth/login`):**
 
@@ -372,10 +440,27 @@ cd frontend && npm run build
 
 ---
 
+## Довідка та перевірка стану
+
+Перевірка працездатності контейнерів кластера, перегляд логів реплік бекенду та контроль балансування запитів між `backend-1` і `backend-2` через HTTP-заголовок `X-Backend-Server`:
+
+```bash
+# Перевірка стану усіх 6 контейнерів кластера kb_net
+docker compose ps
+
+# Перегляд логів обох реплік Spring Boot у реальному часі
+docker compose logs -f backend-1 backend-2
+
+# Перевірка HTTP-заголовків активної репліки (X-Backend-Server та X-Backend-Upstream)
+curl -I -H "Authorization: Bearer <JWT_TOKEN>" http://localhost:8100/api/v1/admin/server-info
+```
+
+---
+
 ## Використані джерела
 
-- Офіційна документація PostgreSQL 16: розділи *Indexes* (`B-Tree`, `Hash`, `GiST`, `GIN`, `BRIN`, `Partial Indexes`, `Indexes on Expressions`), *Full Text Search*, *JSON Types* та модуль `ltree`.
-- Документація Spring Boot 4.1, Spring Data JPA та Spring Security.
+- Офіційна документація PostgreSQL 17: розділи *Indexes* (`B-Tree`, `Hash`, `GiST`, `GIN`, `BRIN`, `Partial Indexes`, `Indexes on Expressions`), *Full Text Search*, *JSON Types* та модуль `ltree`.
+- Документація Spring Boot 4.1.2, Spring Data JPA та Spring Security.
 - Документація React 19, React Router v7 та інструмента збірки Vite.
 - Посібник із конфігурації зворотного проксі та балансування навантаження HTTP у Nginx (`least_conn`).
 - Документація Docker Engine та специфікація Docker Compose.
